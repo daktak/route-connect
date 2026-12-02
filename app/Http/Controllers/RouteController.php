@@ -319,6 +319,7 @@ class RouteController extends Controller
         }
 
         $step = ceil(count($coordinates) / $maxPoints);
+
         return array_values(array_filter(
             $coordinates,
             fn ($_, $i) => $i % $step === 0,

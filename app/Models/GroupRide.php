@@ -6,6 +6,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Collection;
 
 class GroupRide extends Model
 {
@@ -70,7 +71,7 @@ class GroupRide extends Model
         return $this->meetingPoints->isNotEmpty();
     }
 
-    public function allMeetingPoints(): \Illuminate\Support\Collection
+    public function allMeetingPoints(): Collection
     {
         $timezone = $this->timezoneName();
         $rideStart = $this->ride_date->copy()->timezone($timezone);
@@ -94,11 +95,11 @@ class GroupRide extends Model
             $meetingAt = $point->timeOn($this->ride_date, $timezone);
 
             return [
-                'key' => 'ride_meeting_point:' . $point->id,
+                'key' => 'ride_meeting_point:'.$point->id,
                 'id' => $point->id,
                 'is_primary' => false,
                 'name' => $name,
-                'label' => $name ?: 'Meeting point ' . ($index + 1),
+                'label' => $name ?: 'Meeting point '.($index + 1),
                 'meeting_time' => substr($point->meeting_time, 0, 5),
                 'time_label' => $meetingAt->format('g:i A'),
                 'meeting_at' => $meetingAt,

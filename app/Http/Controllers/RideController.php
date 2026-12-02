@@ -8,7 +8,6 @@ use App\Events\RideCreated;
 use App\Models\GroupRide;
 use App\Models\GroupRideRouteOption;
 use App\Models\RideAttendee;
-use App\Models\RideMeetingPoint;
 use App\Models\Route;
 use App\Services\AirQualityService;
 use App\Services\RecurrenceService;
@@ -475,8 +474,7 @@ class RideController extends Controller
 
             if ($startLocal->copy()->setTimeFromTimeString($time)->lte($startLocal)) {
                 throw ValidationException::withMessages([
-                    "meeting_points.$index.meeting_time" =>
-                        'Additional meeting point times must be after the ride start time.',
+                    "meeting_points.$index.meeting_time" => 'Additional meeting point times must be after the ride start time.',
                 ]);
             }
         }
@@ -526,7 +524,8 @@ class RideController extends Controller
      *
      * @return array{timezone: string, ride_date: Carbon}
      */
-    private function rideDateTime(Request $request, array $routeIds): array{
+    private function rideDateTime(Request $request, array $routeIds): array
+    {
         $lat = $request->filled('meeting_point_lat') ? (float) $request->meeting_point_lat : null;
         $lng = $request->filled('meeting_point_lng') ? (float) $request->meeting_point_lng : null;
 

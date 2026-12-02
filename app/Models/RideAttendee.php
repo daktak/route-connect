@@ -43,7 +43,7 @@ class RideAttendee extends Model
     {
         return $this->start_meeting_point_id === null
             ? 'primary'
-            : 'ride_meeting_point:' . $this->start_meeting_point_id;
+            : 'ride_meeting_point:'.$this->start_meeting_point_id;
     }
 
     public function startMeetingPointLabel(): string

@@ -60,6 +60,11 @@ class GroupRide extends Model
         return $this->hasMany(GroupRideRouteOption::class)->orderBy('sort_order');
     }
 
+    public function meetingPoints(): HasMany
+    {
+        return $this->hasMany(RideMeetingPoint::class)->orderBy('sort_order');
+    }
+
     public function seriesRoot(): BelongsTo
     {
         return $this->belongsTo(GroupRide::class, 'recurrence_series_id');

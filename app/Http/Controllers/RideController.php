@@ -8,6 +8,7 @@ use App\Events\RideCreated;
 use App\Models\GroupRide;
 use App\Models\GroupRideRouteOption;
 use App\Models\RideAttendee;
+use App\Models\RideMeetingPoint;
 use App\Models\Route;
 use App\Services\AirQualityService;
 use App\Services\RecurrenceService;
@@ -18,6 +19,7 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 
 class RideController extends Controller
 {
@@ -121,11 +123,18 @@ class RideController extends Controller
             'recurrence.count' => 'nullable|integer|min:2|max:52',
             'recurrence.by_weekday' => 'nullable|integer|between:0,6',
             'recurrence.by_week' => 'nullable|integer|between:1,5',
+            'meeting_points' => 'nullable|array|max:20',
+            'meeting_points.*.name' => 'nullable|string|max:255',
+            'meeting_points.*.meeting_time' => 'required|date_format:H:i',
+            'meeting_points.*.lat' => 'required|numeric|between:-90,90',
+            'meeting_points.*.lng' => 'required|numeric|between:-180,180',
         ]);
 
         $routeIds = array_values(array_unique(array_map('intval', $request->route_ids)));
 
         $rideDateTime = $this->rideDateTime($request, $routeIds);
+
+        $this->validateMeetingPointTimes($request, $rideDateTime);
 
         $recurrenceRule = null;
         if ($request->filled('recurrence.freq')) {
@@ -171,6 +180,8 @@ class RideController extends Controller
             'status' => 'confirmed',
         ]);
 
+        $this->syncMeetingPoints($root, $request->input('meeting_points', []));
+
         event(new RideCreated($root, Auth::user()));
 
         // Generate occurrences
@@ -209,6 +220,9 @@ class RideController extends Controller
                     'ride_version' => 1,
                     'status' => 'confirmed',
                 ]);
+
+                $this->syncMeetingPoints($occ, $request->input('meeting_points', []));
+
                 event(new RideCreated($occ, Auth::user()));
             }
         }
@@ -225,6 +239,7 @@ class RideController extends Controller
             'attendees.user',
             'attendees' => fn ($q) => $q->where('ride_version', $ride->version),
             'routeOptions.route',
+            'meetingPoints',
         ]);
 
         $ride->weather = $ride->ride_date->isFuture()
@@ -245,7 +260,14 @@ class RideController extends Controller
     {
         $this->authorize('update', $ride);
 
-        $routes = Route::public()->orderBy('name')->get(['id', 'name', 'distance_km', 'elevation_gain_m', 'difficulty']);
+        $routes = Route::public()->orderBy('name')->get(['id', 'name', 'distance_km', 'elevation_gain_m', 'difficulty', 'gpx_data']);
+
+        $routes->each(function ($route) {
+            $coordinates = $route->geometry['coordinates'] ?? [];
+            $start = $coordinates[0] ?? null;
+            $route->start_lat = $start[1] ?? null;
+            $route->start_lng = $start[0] ?? null;
+        });
 
         $selectedRouteIds = $ride->routeOptions()->pluck('route_id')
             ->map(fn ($id) => (int) $id)
@@ -269,12 +291,19 @@ class RideController extends Controller
             'max_participants' => 'nullable|integer|min:2',
             'description' => 'nullable|string',
             'status' => ['required', Rule::in(['planned', 'confirmed', 'cancelled', 'completed'])],
+            'meeting_points' => 'nullable|array|max:20',
+            'meeting_points.*.name' => 'nullable|string|max:255',
+            'meeting_points.*.meeting_time' => 'required|date_format:H:i',
+            'meeting_points.*.lat' => 'required|numeric|between:-90,90',
+            'meeting_points.*.lng' => 'required|numeric|between:-180,180',
         ]);
 
         $routeIds = array_values(array_unique(array_map('intval', $request->route_ids)));
 
         $rideDateTime = $this->rideDateTime($request, $routeIds);
         $rideDate = $rideDateTime['ride_date'];
+
+        $this->validateMeetingPointTimes($request, $rideDateTime);
 
         $originalRideDate = $ride->ride_date->copy();
         $deltaMinutes = $originalRideDate->diffInMinutes($rideDate, false);
@@ -313,6 +342,8 @@ class RideController extends Controller
                 'status' => $request->status,
                 'version' => $newVersion,
             ]);
+
+            $this->syncMeetingPoints($ride, $request->input('meeting_points', []));
 
             if ($criticalChanged) {
                 // Rebuild the route options for the new version.
@@ -371,6 +402,8 @@ class RideController extends Controller
                         'description' => $request->description,
                         'status' => $request->status,
                     ]);
+
+                    $this->syncMeetingPoints($target, $request->input('meeting_points', []));
                 }
             }
         }
@@ -417,14 +450,65 @@ class RideController extends Controller
     }
 
     /**
+     * Validate that additional meeting point times fall after the ride start
+     * time on the same date.
+     *
+     * @param  array{timezone: string, ride_date: Carbon}  $rideDateTime
+     */
+    private function validateMeetingPointTimes(Request $request, array $rideDateTime): void
+    {
+        $points = $request->input('meeting_points', []);
+        if (! is_array($points) || empty($points)) {
+            return;
+        }
+
+        $startLocal = $rideDateTime['ride_date']->copy()->timezone($rideDateTime['timezone']);
+
+        foreach ($points as $index => $point) {
+            $time = $point['meeting_time'] ?? null;
+            if (! $time) {
+                continue;
+            }
+
+            if ($startLocal->copy()->setTimeFromTimeString($time)->lte($startLocal)) {
+                throw ValidationException::withMessages([
+                    "meeting_points.$index.meeting_time" =>
+                        'Additional meeting point times must be after the ride start time.',
+                ]);
+            }
+        }
+    }
+
+    /**
+     * Persist additional meeting points for a ride.
+     *
+     * @param  array<string, mixed>  $points
+     */
+    private function syncMeetingPoints(GroupRide $ride, array $points): void
+    {
+        $ride->meetingPoints()->delete();
+
+        collect($points)
+            ->filter(fn ($point) => isset($point['meeting_time'], $point['lat'], $point['lng']))
+            ->sortBy('meeting_time')
+            ->values()
+            ->each(fn ($point, $index) => $ride->meetingPoints()->create([
+                'name' => $point['name'] ?? null,
+                'lat' => $point['lat'],
+                'lng' => $point['lng'],
+                'meeting_time' => $point['meeting_time'],
+                'sort_order' => $index,
+            ]));
+    }
+
+    /**
      * Interpret the submitted datetime-local value in the ride's location
      * timezone (meeting point, else the primary route's start point) and
      * return the UTC instant plus the resolved timezone.
      *
      * @return array{timezone: string, ride_date: Carbon}
      */
-    private function rideDateTime(Request $request, array $routeIds): array
-    {
+    private function rideDateTime(Request $request, array $routeIds): array{
         $lat = $request->filled('meeting_point_lat') ? (float) $request->meeting_point_lat : null;
         $lng = $request->filled('meeting_point_lng') ? (float) $request->meeting_point_lng : null;
 

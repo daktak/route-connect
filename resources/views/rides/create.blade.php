@@ -118,6 +118,19 @@
                         </div>
                     </div>
 
+                    @php
+                        $firstRouteForMeetingPoints = $selectedRouteIds
+                            ? $routes->firstWhere('id', (int) ($selectedRouteIds[0] ?? null))
+                            : null;
+                        $defaultRouteForMeetingPoints = $firstRouteForMeetingPoints?->geometry
+                            ? ['id' => $firstRouteForMeetingPoints->id, 'coordinates' => $firstRouteForMeetingPoints->geometry['coordinates'] ?? []]
+                            : null;
+                    @endphp
+                    @include('rides.partials.additional-meeting-points', [
+                        'ride' => null,
+                        'defaultRoute' => $defaultRouteForMeetingPoints,
+                    ])
+
                     <div>
                         <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Max Participants (optional)</label>
                         <input type="number" name="max_participants" value="{{ old('max_participants') }}" min="2" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent">

@@ -300,6 +300,32 @@ class RouteController extends Controller
         return view('routes.show', compact('route', 'elevationProfile', 'featuresData', 'geometry'));
     }
 
+    public function geometry(Route $route)
+    {
+        $geometry = $route->geometry;
+        $coordinates = $geometry['coordinates'] ?? [];
+
+        return response()->json([
+            'id' => $route->id,
+            'distance_km' => (float) $route->distance_km,
+            'coordinates' => $this->downsampleCoordinates($coordinates),
+        ]);
+    }
+
+    private function downsampleCoordinates(array $coordinates, int $maxPoints = 500): array
+    {
+        if ($coordinates === [] || count($coordinates) <= $maxPoints) {
+            return array_values($coordinates);
+        }
+
+        $step = ceil(count($coordinates) / $maxPoints);
+        return array_values(array_filter(
+            $coordinates,
+            fn ($_, $i) => $i % $step === 0,
+            ARRAY_FILTER_USE_BOTH
+        ));
+    }
+
     public function edit(Route $route)
     {
         $this->authorize('update', $route);

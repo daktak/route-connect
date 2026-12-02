@@ -1339,6 +1339,382 @@ Alpine.data('meetingPointPicker', (config = {}) => ({
     },
 }));
 
+Alpine.data('rideMeetingPoints', (config = {}) => ({
+    points: [],
+    route: null,
+    routeCoordinates: [], // [[lat, lng], ...]
+    cumulative: [],       // cumulative km per route vertex
+    routeLengthKm: 0,
+    sliderKm: 0,
+    activeIndex: null,
+    pickerOpen: false,
+    map: null,
+    routeLayer: null,
+    markersLayer: null,
+    startMarker: null,
+    geometryUrlTemplate: '',
+    startTime: '',
+
+    init() {
+        const points = (config.points ?? []).map((point, index) => ({
+            key: index,
+            name: point.name ?? '',
+            lat: point.lat ?? null,
+            lng: point.lng ?? null,
+            meeting_time: point.meeting_time ?? '',
+            distanceKm: 0,
+        }));
+        this.points = points;
+        this.route = config.route ?? null;
+        this.geometryUrlTemplate = config.geometryUrlTemplate ?? '';
+        this.startTime = this.readStartTime();
+
+        const startInput = this.findStartInput();
+        if (startInput) {
+            startInput.addEventListener('input', () => { this.startTime = this.readStartTime(); });
+            startInput.addEventListener('change', () => { this.startTime = this.readStartTime(); });
+        }
+
+        if (this.route) {
+            this.loadRouteCoordinates(this.route);
+        }
+
+        window.addEventListener('default-route-changed', this.onDefaultRouteChanged.bind(this));
+    },
+
+    readStartTime() {
+        const input = this.findStartInput();
+        if (! input || ! input.value) return '';
+        const match = input.value.match(/T(\d{2}:\d{2})/);
+        return match ? match[1] : '';
+    },
+
+    findStartInput() {
+        return this.$el.closest('form')?.querySelector('input[name="ride_date"]');
+    },
+
+    defaultTime() {
+        if (! this.startTime) return '';
+        const [hours, minutes] = this.startTime.split(':').map(Number);
+        let total = hours * 60 + minutes + 30;
+        if (total >= 24 * 60) total = 23 * 60 + 59;
+        const h = Math.floor(total / 60).toString().padStart(2, '0');
+        const m = (total % 60).toString().padStart(2, '0');
+        return `${h}:${m}`;
+    },
+
+    onDefaultRouteChanged(event) {
+        const detail = event?.detail ?? {};
+        const route = detail?.route ?? null;
+        if (! route || route.id === this.route?.id) return;
+        this.loadRouteCoordinates({ id: route.id, coordinates: null });
+    },
+
+    async loadRouteCoordinates(route) {
+        if (! route) {
+            this.route = null;
+            this.routeCoordinates = [];
+            this.cumulative = [];
+            this.routeLengthKm = 0;
+            this.activeIndex = null;
+            this.sliderKm = 0;
+            this.pickerOpen = false;
+            this.clearMap();
+            return;
+        }
+
+        this.route = route;
+
+        const coordinates = route.coordinates && route.coordinates.length
+            ? route.coordinates
+            : await this.fetchRouteGeometry(route.id);
+
+        this.route = { ...this.route, coordinates };
+        this.buildRoute(coordinates);
+        this.reprojectSavedPoints();
+
+        if (this.pickerOpen) {
+            await this.$nextTick();
+            this.initMap();
+            this.renderRoute();
+            this.syncMapMarkers();
+            this.invalidateSize();
+        }
+    },
+
+    async fetchRouteGeometry(routeId) {
+        const url = this.geometryUrlTemplate.replace('__ID__', routeId);
+        try {
+            const response = await fetch(url);
+            const data = await response.json();
+            return data.coordinates ?? [];
+        } catch (e) {
+            console.error('Failed to load route geometry', e);
+            return [];
+        }
+    },
+
+    buildRoute(coordinates) {
+        // Accepts GeoJSON [lng, lat] or [lat, lng]; normalise to [lat, lng].
+        const points = coordinates.map((c) => [c[1], c[0]]);
+        this.routeCoordinates = points;
+
+        this.cumulative = [0];
+        for (let i = 1; i < points.length; i++) {
+            this.cumulative.push(this.cumulative[i - 1] + haversineDistance(points[i - 1][0], points[i - 1][1], points[i][0], points[i][1]));
+        }
+
+        this.routeLengthKm = this.cumulative[this.cumulative.length - 1] || 0;
+        if (this.sliderKm > this.routeLengthKm) this.sliderKm = this.routeLengthKm;
+    },
+
+    reprojectSavedPoints() {
+        this.points.forEach((point) => {
+            if (point.lat == null || point.lng == null) return;
+            point.distanceKm = this.nearestDistanceKm(point.lat, point.lng);
+        });
+        if (this.activeIndex !== null && this.points[this.activeIndex]) {
+            this.sliderKm = this.points[this.activeIndex].distanceKm;
+        }
+    },
+
+    nearestDistanceKm(lat, lng) {
+        if (! this.routeCoordinates.length) return 0;
+        let bestDistance = 0;
+        let bestKm = 0;
+
+        for (let i = 0; i < this.routeCoordinates.length - 1; i++) {
+            const a = this.routeCoordinates[i];
+            const b = this.routeCoordinates[i + 1];
+            const segmentKm = this.cumulative[i + 1] - this.cumulative[i];
+            if (segmentKm <= 0) continue;
+
+            // Project (lat, lng) onto segment a->b using a local equirectangular approximation.
+            const ax = a[1] * Math.cos(a[0] * Math.PI / 180);
+            const ay = a[0];
+            const bx = b[1] * Math.cos(b[0] * Math.PI / 180);
+            const by = b[0];
+            const px = lng * Math.cos(lat * Math.PI / 180);
+            const py = lat;
+
+            const abx = bx - ax;
+            const aby = by - ay;
+            const apx = px - ax;
+            const apy = py - ay;
+            const abLen2 = abx * abx + aby * aby;
+            let t = abLen2 === 0 ? 0 : Math.max(0, Math.min(1, (apx * abx + apy * aby) / abLen2));
+
+            const projLat = a[0] + t * (b[0] - a[0]);
+            const projLng = a[1] + t * (b[1] - a[1]);
+            const dist = haversineDistance(lat, lng, projLat, projLng);
+
+            if (i === 0 || dist < bestDistance) {
+                bestDistance = dist;
+                bestKm = this.cumulative[i] + t * segmentKm;
+            }
+        }
+
+        return bestKm;
+    },
+
+    pointAtDistance(km) {
+        if (! this.routeCoordinates.length) return null;
+        km = Math.max(0, Math.min(km, this.routeLengthKm));
+
+        for (let i = 0; i < this.cumulative.length - 1; i++) {
+            const startKm = this.cumulative[i];
+            const endKm = this.cumulative[i + 1];
+            if (km >= startKm && km <= endKm) {
+                const segmentKm = endKm - startKm;
+                const t = segmentKm === 0 ? 0 : (km - startKm) / segmentKm;
+                return [
+                    this.routeCoordinates[i][0] + t * (this.routeCoordinates[i + 1][0] - this.routeCoordinates[i][0]),
+                    this.routeCoordinates[i][1] + t * (this.routeCoordinates[i + 1][1] - this.routeCoordinates[i][1]),
+                ];
+            }
+        }
+
+        return [...this.routeCoordinates[this.routeCoordinates.length - 1]];
+    },
+
+    async addPoint() {
+        if (! this.route || ! this.routeCoordinates.length) return;
+
+        const point = {
+            key: crypto.randomUUID?.() ?? Date.now(),
+            name: '',
+            lat: null,
+            lng: null,
+            meeting_time: this.defaultTime(),
+            distanceKm: this.sliderKm || 0,
+        };
+
+        const [lat, lng] = this.pointAtDistance(point.distanceKm);
+        point.lat = lat;
+        point.lng = lng;
+
+        this.points.push(point);
+        this.activeIndex = this.points.length - 1;
+        this.sliderKm = point.distanceKm;
+
+        // Reveal selector map/slider only after the user clicks +.
+        this.pickerOpen = true;
+        await this.$nextTick();   // wait for x-if to create the map element
+        this.initMap();
+        this.renderRoute();
+        this.syncMapMarkers();
+        this.invalidateSize();
+    },
+
+    removePoint(index) {
+        this.points.splice(index, 1);
+
+        if (this.activeIndex === index) {
+            this.activeIndex = this.points.length ? Math.min(index, this.points.length - 1) : null;
+            this.sliderKm = this.activeIndex !== null ? (this.points[this.activeIndex].distanceKm ?? 0) : 0;
+        } else if (this.activeIndex !== null && index < this.activeIndex) {
+            this.activeIndex--;
+        }
+
+        if (this.points.length === 0) {
+            // No additional points left; hide/close the selector map.
+            this.pickerOpen = false;
+            this.activeIndex = null;
+            this.sliderKm = 0;
+            this.clearMap();   // safe before x-if removes the element
+            return;
+        }
+
+        this.syncMapMarkers();
+    },
+
+    selectPoint(index) {
+        if (index < 0 || index >= this.points.length) return;
+        this.activeIndex = index;
+        const point = this.points[index];
+        this.sliderKm = point.distanceKm ?? 0;
+        this.syncMapMarkers();
+    },
+
+    onSlider() {
+        if (this.activeIndex === null || ! this.routeCoordinates.length) return;
+        const point = this.points[this.activeIndex];
+        const [lat, lng] = this.pointAtDistance(this.sliderKm);
+        point.lat = lat;
+        point.lng = lng;
+        point.distanceKm = this.sliderKm;
+        this.syncMapMarkers();
+    },
+
+    initMap() {
+        if (this.map || ! this.routeCoordinates.length || ! this.pickerOpen) return;
+        if (! this.$refs.map) return;
+
+        this.map = L.map(this.$refs.map, {
+            zoomControl: true,
+            scrollWheelZoom: false,
+        }).setView([47.0, 8.0], 8);
+
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
+            maxZoom: 19,
+        }).addTo(this.map);
+
+        this.routeLayer = L.featureGroup().addTo(this.map);
+        this.markersLayer = L.layerGroup().addTo(this.map);
+
+        if (config.start) {
+            this.startMarker = L.circleMarker([config.start.lat, config.start.lng], {
+                radius: 7,
+                color: '#16a34a',
+                fillColor: '#16a34a',
+                fillOpacity: 1,
+                weight: 2,
+            }).addTo(this.markersLayer).bindTooltip('Ride start');
+        }
+
+        this.renderRoute();
+        this.syncMapMarkers();
+    },
+
+    renderRoute() {
+        if (! this.map || ! this.routeLayer) return;
+
+        this.routeLayer.clearLayers();
+
+        const latLngs = this.routeCoordinates.map((c) => [c[0], c[1]]);
+        const routeLine = L.polyline(latLngs, { color: '#2563eb', weight: 4, opacity: 0.9 }).addTo(this.routeLayer);
+
+        this.fitBounds(routeLine.getBounds());
+    },
+
+    fitBounds(bounds = null) {
+        if (! this.map) return;
+        const target = bounds || (this.routeLayer && this.routeLayer.getLayers().length ? this.routeLayer.getBounds() : null);
+        if (target) this.map.fitBounds(target, { padding: [20, 20] });
+    },
+
+    invalidateSize() {
+        if (! this.map) return;
+        this.map.invalidateSize();
+        this.fitBounds();
+    },
+
+    clearMap() {
+        if (this.map) {
+            this.map.remove();
+            this.map = null;
+        }
+        this.routeLayer = null;
+        this.markersLayer = null;
+        this.startMarker = null;
+    },
+
+    syncMapMarkers() {
+        if (! this.map || ! this.markersLayer) return;
+
+        this.markersLayer.clearLayers();
+
+        if (this.startMarker) {
+            this.startMarker.addTo(this.markersLayer);
+        }
+
+        this.points.forEach((point, index) => {
+            if (point.lat == null || point.lng == null) return;
+
+            const isActive = index === this.activeIndex;
+            const marker = L.marker([point.lat, point.lng], {
+                icon: L.divIcon({
+                    className: 'custom-marker',
+                    html: `<div class="${isActive ? 'text-red-600' : 'text-primary'} text-2xl font-bold">${index + 1}</div>`,
+                    iconSize: [24, 24],
+                    iconAnchor: [12, 12],
+                })
+            }).bindPopup(`<strong>Meeting point ${index + 1}</strong><br>${point.name || 'No name'}<br>${point.meeting_time || 'No time'}`);
+
+            if (isActive) {
+                marker.openPopup();
+            }
+
+            marker.addTo(this.markersLayer);
+        });
+
+        if (this.activeIndex !== null) {
+            const point = this.points[this.activeIndex];
+            if (point.lat != null && point.lng != null) {
+                this.map.setView([point.lat, point.lng], 15, { animate: false });
+            }
+        } else {
+            this.fitBounds();
+        }
+    },
+
+    destroy() {
+        window.removeEventListener('default-route-changed', this.onDefaultRouteChanged.bind(this));
+        this.clearMap();
+    },
+}));
+
 Alpine.data('routeMultiSelect', (routes = [], preselected = []) => ({
     routes,
     selected: [],
@@ -1391,6 +1767,7 @@ Alpine.data('routeMultiSelect', (routes = [], preselected = []) => ({
 
     dispatchMeetingPoint() {
         const first = this.routeById(this.selected[0]);
+        this.$dispatch('default-route-changed', { route: first ? { id: first.id, name: first.name } : null });
         if (!first) return;
         const lat = parseFloat(first.start_lat);
         const lng = parseFloat(first.start_lng);

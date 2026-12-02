@@ -155,6 +155,23 @@
                         @enderror
                     </div>
 
+                    @php
+                        $defaultRouteForMeetingPoints = null;
+                        if ($selectedRouteIds) {
+                            $defaultRoute = $routes->firstWhere('id', (int) ($selectedRouteIds[0] ?? null));
+                            if ($defaultRoute?->geometry) {
+                                $defaultRouteForMeetingPoints = [
+                                    'id' => $defaultRoute->id,
+                                    'coordinates' => $defaultRoute->geometry['coordinates'] ?? [],
+                                ];
+                            }
+                        }
+                    @endphp
+                    @include('rides.partials.additional-meeting-points', [
+                        'ride' => $ride,
+                        'defaultRoute' => $defaultRouteForMeetingPoints,
+                    ])
+
                     <div>
                         <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Max Participants (optional)</label>
                         <input type="number" name="max_participants" value="{{ old('max_participants', $ride->max_participants) }}" min="2" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent">

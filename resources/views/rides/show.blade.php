@@ -64,6 +64,26 @@
                             </dd>
                         </div>
                         <div>
+                            <dt class="text-sm text-gray-500">Additional meeting points</dt>
+                            <dd class="text-sm text-gray-900 dark:text-gray-100">
+                                @if($ride->meetingPoints->isNotEmpty())
+                                    <ul class="list-disc pl-5 space-y-1 text-sm dark:text-gray-300">
+                                        @foreach($ride->meetingPoints as $point)
+                                            <li>
+                                                <span class="font-medium">{{ $point->name ?: 'Meeting point ' . ($loop->index + 1) }}</span>
+                                                <span class="ml-2 text-gray-500 dark:text-gray-400">{{ $point->timeOn($ride->ride_date, $ride->timezoneName())->format('g:i A') }}</span>
+                                                @if($point->mapUrl())
+                                                    <a href="{{ $point->mapUrl() }}" target="_blank" rel="noopener noreferrer" class="text-primary hover:underline text-sm ml-2">Open in Google Maps</a>
+                                                @endif
+                                            </li>
+                                        @endforeach
+                                    </ul>
+                                @else
+                                    <p class="text-gray-500 dark:text-gray-400 italic">None added.</p>
+                                @endif
+                            </dd>
+                        </div>
+                        <div>
                             <dt class="text-sm text-gray-500">{{ $multipleRoutes ? 'Routes' : 'Route' }}</dt>
                             <dd class="font-medium text-gray-900 dark:text-gray-100">
                                 <ul class="space-y-1">

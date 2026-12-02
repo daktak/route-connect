@@ -55,6 +55,11 @@ class GenerateRecurringRides extends Command
             foreach ($root->routeOptions as $opt) {
                 $occ->routeOptions()->create(['route_id' => $opt->route_id, 'sort_order' => $opt->sort_order]);
             }
+            foreach ($root->meetingPoints as $point) {
+                $occ->meetingPoints()->create($point->only([
+                    'name', 'lat', 'lng', 'meeting_time', 'sort_order',
+                ]));
+            }
             if ($root->organizer_id) {
                 RideAttendee::create([
                     'group_ride_id' => $occ->id,

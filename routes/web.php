@@ -27,6 +27,7 @@ Route::get('/dashboard', function () {
 // Routes
 Route::get('/routes', [RouteController::class, 'index'])->name('routes.index');
 Route::get('/routes/map', [RouteController::class, 'map'])->name('routes.map');
+Route::get('/routes/{route}/geometry', [RouteController::class, 'geometry'])->name('routes.geometry')->middleware('auth');
 Route::get('/routes/create', [RouteController::class, 'create'])->name('routes.create')->middleware('auth');
 Route::post('/routes', [RouteController::class, 'store'])->name('routes.store')->middleware('auth');
 Route::get('/routes/{route}/download', [RouteController::class, 'download'])->name('routes.download');

@@ -63,7 +63,7 @@
                                 <h3 class="font-semibold text-gray-900 dark:text-gray-100">Notifications</h3>
                                 <div class="flex items-center gap-3">
                                     <button @click="markAllAsRead" class="text-xs text-primary hover:underline" x-show="unreadCount > 0">Mark all read</button>
-                                    <button @click="clearAll" class="text-xs text-gray-500 hover:text-red-600 hover:underline" x-show="notifications.length > 0">Clear all</button>
+                                    <button @click="clearAll" class="text-xs text-gray-500 dark:text-gray-400 hover:text-red-600 dark:hover:text-red-400 hover:underline" x-show="notifications.length > 0">Clear all</button>
                                 </div>
                             </div>
 
@@ -73,7 +73,7 @@
                                        @click="markAsRead(notification)"
                                        class="block pr-6">
                                         <p class="text-sm text-gray-900 dark:text-gray-100" x-text="notification.data.message"></p>
-                                        <p class="text-xs text-gray-500 mt-1" x-text="formatTime(notification.created_at)"></p>
+                                        <p class="text-xs text-gray-500 dark:text-gray-400 mt-1" x-text="formatTime(notification.created_at)"></p>
                                     </a>
                                     <button @click.prevent.stop="dismiss(notification)"
                                             class="absolute top-2 right-2 p-1 text-gray-400 hover:text-red-600 transition-opacity opacity-100 sm:opacity-0 sm:group-hover:opacity-100 focus:opacity-100"
@@ -85,7 +85,7 @@
                                 </div>
                             </template>
 
-                            <div x-show="notifications.length === 0" class="px-4 py-4 text-center text-gray-500 text-sm">
+                            <div x-show="notifications.length === 0" class="px-4 py-4 text-center text-gray-500 dark:text-gray-400 text-sm">
                                 No notifications yet
                             </div>
 

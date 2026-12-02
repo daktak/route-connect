@@ -14,6 +14,11 @@ class RideAttendeeController extends Controller
 {
     public function join(Request $request, GroupRide $ride)
     {
+        $request->validate([
+            'start_meeting_point_id' => 'nullable|integer',
+        ]);
+
+        $startMeetingPointId = $this->resolveStartMeetingPointId($request, $ride);
         $ride->load('attendees');
 
         // Check if ride is full
@@ -31,6 +36,17 @@ class RideAttendeeController extends Controller
             ->first();
 
         if ($existing) {
+            if ($request->has('start_meeting_point_id')) {
+                $existing->update(['start_meeting_point_id' => $startMeetingPointId]);
+
+                return response()->json([
+                    'success' => true,
+                    'status' => $existing->status,
+                    'start_meeting_point_id' => $existing->start_meeting_point_id,
+                    'ride_version' => $ride->version,
+                ]);
+            }
+
             // Toggle status
             $statuses = ['confirmed', 'tentative', 'declined'];
             $currentIndex = array_search($existing->status, $statuses);
@@ -49,6 +65,7 @@ class RideAttendeeController extends Controller
             return response()->json([
                 'success' => true,
                 'status' => $nextStatus,
+                'start_meeting_point_id' => $existing->start_meeting_point_id,
                 'ride_version' => $ride->version,
             ]);
         }
@@ -59,6 +76,7 @@ class RideAttendeeController extends Controller
             'user_id' => Auth::id(),
             'ride_version' => $ride->version,
             'status' => 'confirmed',
+            'start_meeting_point_id' => $startMeetingPointId,
         ]);
 
         // Notify organizer + Discord
@@ -67,6 +85,7 @@ class RideAttendeeController extends Controller
         return response()->json([
             'success' => true,
             'status' => 'confirmed',
+            'start_meeting_point_id' => $attendee->start_meeting_point_id,
             'ride_version' => $ride->version,
         ]);
     }
@@ -106,7 +125,63 @@ class RideAttendeeController extends Controller
 
         return response()->json([
             'status' => $attendee?->status,
+            'start_meeting_point_id' => $attendee?->start_meeting_point_id,
             'ride_version' => $ride->version,
         ]);
+    }
+
+    public function updateStartMeetingPoint(Request $request, GroupRide $ride)
+    {
+        $request->validate([
+            'start_meeting_point_id' => 'nullable|integer',
+        ]);
+
+        $startMeetingPointId = $this->resolveStartMeetingPointId($request, $ride);
+
+        $attendee = $ride->attendees()
+            ->where('user_id', Auth::id())
+            ->where('ride_version', $ride->version)
+            ->first();
+
+        if (! $attendee) {
+            return response()->json([
+                'success' => false,
+                'message' => 'You are not attending this ride.',
+            ], 422);
+        }
+
+        if ($attendee->status !== 'confirmed') {
+            return response()->json([
+                'success' => false,
+                'message' => 'Only confirmed attendees can choose a starting meeting point.',
+            ], 422);
+        }
+
+        $attendee->update(['start_meeting_point_id' => $startMeetingPointId]);
+
+        return response()->json([
+            'success' => true,
+            'start_meeting_point_id' => $attendee->start_meeting_point_id,
+        ]);
+    }
+
+    private function resolveStartMeetingPointId(Request $request, GroupRide $ride): ?int
+    {
+        $value = $request->input('start_meeting_point_id');
+
+        if ($value === null || $value === '' || $value === false) {
+            return null;
+        }
+
+        $id = (int) $value;
+
+        if (! $ride->meetingPoints()->whereKey($id)->exists()) {
+            abort(response()->json([
+                'success' => false,
+                'message' => 'Invalid starting meeting point.',
+            ], 422));
+        }
+
+        return $id;
     }
 }

@@ -65,6 +65,52 @@ class GroupRide extends Model
         return $this->hasMany(RideMeetingPoint::class)->orderBy('sort_order');
     }
 
+    public function hasMultipleMeetingPoints(): bool
+    {
+        return $this->meetingPoints->isNotEmpty();
+    }
+
+    public function allMeetingPoints(): \Illuminate\Support\Collection
+    {
+        $timezone = $this->timezoneName();
+        $rideStart = $this->ride_date->copy()->timezone($timezone);
+
+        $primary = [
+            'key' => 'primary',
+            'id' => null,
+            'is_primary' => true,
+            'name' => $this->meeting_point_name,
+            'label' => $this->meeting_point_name ?: 'Ride start',
+            'meeting_time' => null,
+            'time_label' => $rideStart->format('g:i A'),
+            'meeting_at' => $rideStart,
+            'lat' => is_numeric($this->meeting_point_lat) ? (float) $this->meeting_point_lat : null,
+            'lng' => is_numeric($this->meeting_point_lng) ? (float) $this->meeting_point_lng : null,
+            'sort_order' => 0,
+        ];
+
+        $additional = $this->meetingPoints->values()->map(function (RideMeetingPoint $point, int $index) use ($timezone) {
+            $name = $point->name;
+            $meetingAt = $point->timeOn($this->ride_date, $timezone);
+
+            return [
+                'key' => 'ride_meeting_point:' . $point->id,
+                'id' => $point->id,
+                'is_primary' => false,
+                'name' => $name,
+                'label' => $name ?: 'Meeting point ' . ($index + 1),
+                'meeting_time' => substr($point->meeting_time, 0, 5),
+                'time_label' => $meetingAt->format('g:i A'),
+                'meeting_at' => $meetingAt,
+                'lat' => is_numeric($point->lat) ? (float) $point->lat : null,
+                'lng' => is_numeric($point->lng) ? (float) $point->lng : null,
+                'sort_order' => $point->sort_order,
+            ];
+        });
+
+        return collect([$primary])->concat($additional);
+    }
+
     public function seriesRoot(): BelongsTo
     {
         return $this->belongsTo(GroupRide::class, 'recurrence_series_id');

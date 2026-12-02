@@ -493,12 +493,15 @@ Alpine.data('elevationChart', (config = {}) => ({
 }));
 
 // Ride Join Button
-Alpine.data('rideJoin', (rideId = null, userId = null, status = null, rideVersion = null) => ({
+Alpine.data('rideJoin', (rideId = null, userId = null, status = null, rideVersion = null, options = {}) => ({
     rideId,
     userId,
     status,
     rideVersion,
     loading: false,
+    startMeetingPointId: options.startMeetingPointId ?? null,
+    meetingPoints: options.meetingPoints ?? [],
+    multipleMeetingPoints: options.multipleMeetingPoints ?? false,
 
     init() {
         this.checkStatus();
@@ -514,6 +517,7 @@ Alpine.data('rideJoin', (rideId = null, userId = null, status = null, rideVersio
             const data = await response.json();
             this.status = data.status;
             this.rideVersion = data.ride_version;
+            this.startMeetingPointId = data.start_meeting_point_id ?? null;
         } catch (e) {
             console.error('Failed to check ride status', e);
         }
@@ -531,6 +535,9 @@ Alpine.data('rideJoin', (rideId = null, userId = null, status = null, rideVersio
                     'Content-Type': 'application/json',
                     'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.content,
                 },
+                body: JSON.stringify({
+                    start_meeting_point_id: this.startMeetingPointId === '' ? null : this.startMeetingPointId,
+                }),
             });
 
             if (response.ok) {
@@ -539,6 +546,42 @@ Alpine.data('rideJoin', (rideId = null, userId = null, status = null, rideVersio
                 window.location.reload();
             } else {
                 let errorMessage = 'Failed to join ride';
+                try {
+                    const error = await response.json();
+                    errorMessage = error.message || errorMessage;
+                } catch {
+                    errorMessage = `Server error: ${response.status} ${response.statusText}`;
+                }
+                alert(errorMessage);
+            }
+        } catch (e) {
+            alert('Network error: ' + e.message);
+        } finally {
+            this.loading = false;
+        }
+    },
+
+    async updateStartMeetingPoint() {
+        if (this.loading || this.status !== 'confirmed') return;
+        this.loading = true;
+
+        try {
+            const response = await fetch(appUrl(`/rides/${this.rideId}/start-meeting-point`), {
+                method: 'PUT',
+                credentials: 'same-origin',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.content,
+                },
+                body: JSON.stringify({
+                    start_meeting_point_id: this.startMeetingPointId === '' ? null : this.startMeetingPointId,
+                }),
+            });
+
+            if (response.ok) {
+                window.location.reload();
+            } else {
+                let errorMessage = 'Failed to update starting meeting point';
                 try {
                     const error = await response.json();
                     errorMessage = error.message || errorMessage;
@@ -600,8 +643,8 @@ Alpine.data('rideJoin', (rideId = null, userId = null, status = null, rideVersio
     get buttonText() {
         if (this.loading) return '...';
         if (this.status === 'confirmed') return 'Leave Ride';
-        if (this.status === 'tentative') return 'Update to Confirmed';
-        return "I'm In";
+        if (this.status === 'tentative') return "I'm in";
+        return "I'm in";
     },
 
     get buttonClass() {
@@ -1358,6 +1401,7 @@ Alpine.data('rideMeetingPoints', (config = {}) => ({
     init() {
         const points = (config.points ?? []).map((point, index) => ({
             key: index,
+            id: point.id ?? null,
             name: point.name ?? '',
             lat: point.lat ?? null,
             lng: point.lng ?? null,
@@ -1542,6 +1586,7 @@ Alpine.data('rideMeetingPoints', (config = {}) => ({
 
         const point = {
             key: crypto.randomUUID?.() ?? Date.now(),
+            id: null,
             name: '',
             lat: null,
             lng: null,

@@ -219,14 +219,31 @@
                 @endif
 
                 <!-- Attendees -->
+                @php
+                    $meetingPoints = $ride->allMeetingPoints();
+                    $currentAttendees = $ride->attendees()->where('ride_version', $ride->version)->with('user', 'startMeetingPoint')->get();
+                    $confirmedAttendees = $currentAttendees->where('status', 'confirmed')->values();
+                    $otherResponses = $currentAttendees->filter(fn ($a) => $a->status !== 'confirmed')->values();
+                    $myAttendee = $currentAttendees->firstWhere('user_id', auth()->id());
+                @endphp
                 <div class="bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-gray-100 dark:border-gray-800">
-                    <div class="p-6 border-b border-gray-100 dark:border-gray-800 flex items-center justify-between">
+                    <div class="p-6 border-b border-gray-100 dark:border-gray-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                         <h3 class="text-lg font-semibold text-gray-900 dark:text-gray-100">Attendees ({{ $ride->attendees_count }}{{ $ride->max_participants ? ' / ' . $ride->max_participants : '' }})</h3>
                         @auth
-                            @php
-                                $attendee = $ride->attendees()->where('user_id', auth()->id())->where('ride_version', $ride->version)->first();
-                            @endphp
-                            <div x-data="rideJoin({{ $ride->id }}, {{ auth()->id() }}, {{ Js::from($attendee->status ?? null) }}, {{ $ride->version }})">
+                            <div x-data="rideJoin({{ $ride->id }}, {{ auth()->id() }}, {{ Js::from($myAttendee->status ?? null) }}, {{ $ride->version }}, {{ Js::from([
+                                'startMeetingPointId' => $myAttendee?->start_meeting_point_id,
+                                'meetingPoints' => $meetingPoints->map(fn ($mp) => ['id' => $mp['id'], 'label' => $mp['label'], 'time_label' => $mp['time_label']])->values(),
+                                'multipleMeetingPoints' => $ride->hasMultipleMeetingPoints(),
+                            ]) }})" class="space-y-2">
+                                <div x-show="multipleMeetingPoints" x-cloak class="w-full">
+                                    <label class="block text-xs font-medium text-gray-500 dark:text-gray-400 mb-1">Starting meeting point</label>
+                                    <select x-model="startMeetingPointId" @change="updateStartMeetingPoint()" class="w-full px-2 py-1 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-primary focus:border-transparent dark:bg-gray-800 dark:border-gray-600 dark:text-gray-200">
+                                        <option value="">{{ $meetingPoints[0]['label'] ?? 'Ride start' }}</option>
+                                        @foreach($ride->meetingPoints as $point)
+                                            <option value="{{ $point->id }}">{{ $point->name ?: 'Meeting point ' . $loop->iteration }}{{ $point->meeting_time ? ' • ' . \Carbon\Carbon::parse($point->meeting_time)->format('g:i A') : '' }}</option>
+                                        @endforeach
+                                    </select>
+                                </div>
                                 <button @click="toggle()" :disabled="loading" :class="buttonClass + ' px-4 py-2 rounded-lg text-sm font-medium text-white transition-colors'" x-text="buttonText"></button>
                             </div>
                         @else
@@ -235,33 +252,73 @@
                     </div>
 
                     <div class="divide-y divide-gray-100">
-                        @foreach($ride->attendees()->where('ride_version', $ride->version)->with('user')->get() as $attendee)
-                            <div class="p-4 flex items-center justify-between hover:bg-gray-50 dark:bg-gray-900">
-                                <div class="flex items-center gap-3">
-                                    <div class="w-10 h-10 rounded-full bg-primary flex items-center justify-center text-white font-medium">
-                                        {{ strtoupper($attendee->user->name[0]) }}
-                                    </div>
-                                    <div>
-                                        <p class="font-medium text-gray-900 dark:text-gray-100">{{ $attendee->user->name }}</p>
-                                        <p class="text-sm text-gray-500">
-                                            <span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium
-                                                {{ $attendee->status === 'confirmed' ? 'bg-green-100 text-green-800' :
-                                                   ($attendee->status === 'tentative' ? 'bg-yellow-100 text-yellow-800' : 'bg-red-100 text-red-800') }}">
-                                                {{ ucfirst($attendee->status) }}
-                                            </span>
-                                            @if($attendee->joined_at)
-                                                • Joined {{ $attendee->joined_at->diffForHumans() }}
-                                            @endif
-                                        </p>
-                                    </div>
+                        @foreach($meetingPoints as $meetingPoint)
+                            @php
+                                $groupAttendees = $confirmedAttendees->filter(fn ($a) => $a->startMeetingPointKey() === $meetingPoint['key'])->values();
+                            @endphp
+                            <div class="bg-gray-50 dark:bg-gray-900/50 px-4 py-2 border-b border-gray-100 dark:border-gray-800 flex items-center justify-between">
+                                <div>
+                                    <p class="text-sm font-semibold text-gray-800 dark:text-gray-100">{{ $meetingPoint['label'] }}</p>
+                                    <p class="text-xs text-gray-500 dark:text-gray-400">{{ $meetingPoint['time_label'] }}{{ $meetingPoint['is_primary'] ? ' • Ride start' : '' }}</p>
                                 </div>
-                                @if($attendee->note)
-                                    <p class="text-sm text-gray-500 max-w-xs">{{ $attendee->note }}</p>
-                                @endif
+                                <span class="text-xs font-medium text-gray-500 dark:text-gray-400">{{ $groupAttendees->count() }} {{ \Illuminate\Support\Str::plural('rider', $groupAttendees->count()) }}</span>
                             </div>
+                            @forelse($groupAttendees as $attendee)
+                                <div class="p-4 flex items-center justify-between hover:bg-gray-50 dark:bg-gray-900">
+                                    <div class="flex items-center gap-3">
+                                        <div class="w-10 h-10 rounded-full bg-primary flex items-center justify-center text-white font-medium">
+                                            {{ strtoupper($attendee->user->name[0]) }}
+                                        </div>
+                                        <div>
+                                            <p class="font-medium text-gray-900 dark:text-gray-100">{{ $attendee->user->name }}</p>
+                                            <p class="text-sm text-gray-500">
+                                                <span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-800">I'm in</span>
+                                                <span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-300">Starting at {{ $meetingPoint['label'] }}</span>
+                                                @if($attendee->joined_at)
+                                                    • Joined {{ $attendee->joined_at->diffForHumans() }}
+                                                @endif
+                                            </p>
+                                        </div>
+                                    </div>
+                                    @if($attendee->note)
+                                        <p class="text-sm text-gray-500 max-w-xs">{{ $attendee->note }}</p>
+                                    @endif
+                                </div>
+                            @empty
+                                <div class="p-4 text-sm text-gray-500 dark:text-gray-400">No riders starting here.</div>
+                            @endforelse
                         @endforeach
 
-                        @if($ride->attendees_count === 0)
+                        @if($otherResponses->isNotEmpty())
+                            <div class="px-4 py-2 bg-gray-50 dark:bg-gray-900/50 border-b border-gray-100 dark:border-gray-800">
+                                <p class="text-sm font-semibold text-gray-800 dark:text-gray-100">Other responses</p>
+                            </div>
+                            @foreach($otherResponses as $attendee)
+                                <div class="p-4 flex items-center justify-between hover:bg-gray-50 dark:bg-gray-900">
+                                    <div class="flex items-center gap-3">
+                                        <div class="w-10 h-10 rounded-full bg-primary flex items-center justify-center text-white font-medium">
+                                            {{ strtoupper($attendee->user->name[0]) }}
+                                        </div>
+                                        <div>
+                                            <p class="font-medium text-gray-900 dark:text-gray-100">{{ $attendee->user->name }}</p>
+                                            <p class="text-sm text-gray-500">
+                                                <span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium {{ $attendee->status === 'tentative' ? 'bg-yellow-100 text-yellow-800' : 'bg-red-100 text-red-800' }}">
+                                                    {{ ucfirst($attendee->status) }}
+                                                </span>
+                                                @if($attendee->joined_at)
+                                                    • Joined {{ $attendee->joined_at->diffForHumans() }}
+                                                @endif
+                                            </p>
+                                        </div>
+                                    </div>
+                                    @if($attendee->note)
+                                        <p class="text-sm text-gray-500 max-w-xs">{{ $attendee->note }}</p>
+                                    @endif
+                                </div>
+                            @endforeach
+                        @endif
+
+                        @if($currentAttendees->isEmpty())
                             <div class="p-6 text-center text-gray-500">No attendees yet. Be the first to join!</div>
                         @endif
                     </div>

@@ -64,6 +64,7 @@ Route::delete('/rides/{ride}', [RideController::class, 'destroy'])->name('rides.
 
 // Ride Attendees
 Route::post('/rides/{ride}/join', [RideAttendeeController::class, 'join'])->name('rides.join')->middleware('auth');
+Route::put('/rides/{ride}/start-meeting-point', [RideAttendeeController::class, 'updateStartMeetingPoint'])->name('rides.start-meeting-point')->middleware('auth');
 Route::delete('/rides/{ride}/leave', [RideAttendeeController::class, 'leave'])->name('rides.leave')->middleware('auth');
 Route::get('/rides/{ride}/attendee-status', [RideAttendeeController::class, 'status'])->name('rides.attendee.status')->middleware('auth');
 

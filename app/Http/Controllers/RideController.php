@@ -124,6 +124,7 @@ class RideController extends Controller
             'recurrence.by_weekday' => 'nullable|integer|between:0,6',
             'recurrence.by_week' => 'nullable|integer|between:1,5',
             'meeting_points' => 'nullable|array|max:20',
+            'meeting_points.*.id' => 'nullable|integer|exists:ride_meeting_points,id',
             'meeting_points.*.name' => 'nullable|string|max:255',
             'meeting_points.*.meeting_time' => 'required|date_format:H:i',
             'meeting_points.*.lat' => 'required|numeric|between:-90,90',
@@ -240,6 +241,7 @@ class RideController extends Controller
             'attendees' => fn ($q) => $q->where('ride_version', $ride->version),
             'routeOptions.route',
             'meetingPoints',
+            'attendees.startMeetingPoint',
         ]);
 
         $ride->weather = $ride->ride_date->isFuture()
@@ -292,6 +294,7 @@ class RideController extends Controller
             'description' => 'nullable|string',
             'status' => ['required', Rule::in(['planned', 'confirmed', 'cancelled', 'completed'])],
             'meeting_points' => 'nullable|array|max:20',
+            'meeting_points.*.id' => 'nullable|integer|exists:ride_meeting_points,id',
             'meeting_points.*.name' => 'nullable|string|max:255',
             'meeting_points.*.meeting_time' => 'required|date_format:H:i',
             'meeting_points.*.lat' => 'required|numeric|between:-90,90',
@@ -486,19 +489,34 @@ class RideController extends Controller
      */
     private function syncMeetingPoints(GroupRide $ride, array $points): void
     {
-        $ride->meetingPoints()->delete();
+        $existing = $ride->meetingPoints()->get()->keyBy('id');
+        $keptIds = [];
 
         collect($points)
             ->filter(fn ($point) => isset($point['meeting_time'], $point['lat'], $point['lng']))
             ->sortBy('meeting_time')
             ->values()
-            ->each(fn ($point, $index) => $ride->meetingPoints()->create([
-                'name' => $point['name'] ?? null,
-                'lat' => $point['lat'],
-                'lng' => $point['lng'],
-                'meeting_time' => $point['meeting_time'],
-                'sort_order' => $index,
-            ]));
+            ->each(function ($point, $index) use ($ride, $existing, &$keptIds) {
+                $attributes = [
+                    'name' => $point['name'] ?? null,
+                    'lat' => $point['lat'],
+                    'lng' => $point['lng'],
+                    'meeting_time' => $point['meeting_time'],
+                    'sort_order' => $index,
+                ];
+
+                $id = $point['id'] ?? null;
+
+                if ($id && $existing->has((int) $id)) {
+                    $id = (int) $id;
+                    $existing->get($id)->update($attributes);
+                    $keptIds[] = $id;
+                } else {
+                    $ride->meetingPoints()->create($attributes);
+                }
+            });
+
+        $ride->meetingPoints()->whereNotIn('id', $keptIds)->delete();
     }
 
     /**

@@ -1,5 +1,6 @@
 @php
     $additionalMeetingPoints = old('meeting_points', $ride?->meetingPoints?->map(fn ($point) => [
+        'id' => $point->id,
         'name' => $point->name,
         'lat' => (float) $point->lat,
         'lng' => (float) $point->lng,
@@ -31,6 +32,7 @@
             <input type="text" :name="`meeting_points[${index}][name]`" x-model="point.name" placeholder="Name (optional)" maxlength="255" aria-label="Meeting point name" class="w-full px-2 py-1 border border-transparent rounded text-sm focus:border-transparent focus:ring-0 dark:text-gray-200">
             <input type="time" :name="`meeting_points[${index}][meeting_time]`" x-model="point.meeting_time" :min="startTime" required aria-label="Meeting point time" class="w-full px-2 py-1 border border-gray-300 rounded text-sm focus:ring-2 focus:ring-primary focus:border-transparent dark:bg-gray-800 dark:border-gray-600 dark:text-gray-200">
             <button type="button" @click.stop="removePoint(index)" title="Remove meeting point" aria-label="Remove meeting point" class="text-red-500 hover:text-red-700 dark:text-red-400 hover:dark:text-red-300">&minus;</button>
+            <input type="hidden" :name="`meeting_points[${index}][id]`" :value="point.id ?? ''">
             <input type="hidden" :name="`meeting_points[${index}][lat]`" :value="point.lat">
             <input type="hidden" :name="`meeting_points[${index}][lng]`" :value="point.lng">
         </div>

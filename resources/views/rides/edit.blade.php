@@ -117,11 +117,36 @@
 
                     <div>
                         <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Meeting Point</label>
-                        <input type="text" name="meeting_point_name" value="{{ old('meeting_point_name', $ride->meeting_point_name) }}" placeholder="Meeting point name..." class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent">
-                        <div class="mt-3 grid grid-cols-2 gap-3">
-                            <input type="number" step="any" name="meeting_point_lat" value="{{ old('meeting_point_lat', $ride->meeting_point_lat) }}" placeholder="Latitude" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent">
-                            <input type="number" step="any" name="meeting_point_lng" value="{{ old('meeting_point_lng', $ride->meeting_point_lng) }}" placeholder="Longitude" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent">
+                        @php
+                            $meetingPointLat = old('meeting_point_lat', $ride->meeting_point_lat);
+                            $meetingPointLng = old('meeting_point_lng', $ride->meeting_point_lng);
+                            $meetingPointConfig = [
+                                'name' => old('meeting_point_name', $ride->meeting_point_name) ?? '',
+                                'lat' => is_numeric($meetingPointLat) ? (float) $meetingPointLat : null,
+                                'lng' => is_numeric($meetingPointLng) ? (float) $meetingPointLng : null,
+                            ];
+                        @endphp
+                        <div x-data="meetingPointPicker({{ Js::from($meetingPointConfig) }})" class="space-y-3">
+                            <div class="flex gap-2">
+                                <input type="text" name="meeting_point_name" x-model="name" placeholder="Search or enter meeting point name..." class="flex-1 px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent">
+                                <button type="button" @click="search()" class="px-4 py-2 border border-gray-300 rounded-lg text-sm hover:bg-gray-50 dark:bg-gray-900" :disabled="searching">
+                                    <span x-show="!searching">Search</span>
+                                    <span x-show="searching" x-cloak>Searching...</span>
+                                </button>
+                            </div>
+                            <input type="hidden" name="meeting_point_lat" :value="lat">
+                            <input type="hidden" name="meeting_point_lng" :value="lng">
+                            <div x-show="lat && lng" x-cloak class="text-sm text-gray-500">
+                                Selected: <span x-text="lat ? lat.toFixed(6) : ''"></span>, <span x-text="lng ? lng.toFixed(6) : ''"></span>
+                                <span x-show="resolvingName" class="text-gray-400">• resolving name…</span>
+                                <span x-show="timezone" x-cloak class="text-gray-400">• Times shown in <span x-text="timezone"></span></span>
+                            </div>
+                            <div class="aspect-video bg-gray-100 dark:bg-gray-800 rounded-lg overflow-hidden" x-ref="map"></div>
+                            <p class="text-xs text-gray-400">Click on the map to set the meeting point.</p>
                         </div>
+                        @error('meeting_point_name')
+                            <p class="mt-1 text-red-600 text-sm">{{ $message }}</p>
+                        @enderror
                         @error('meeting_point_lat')
                             <p class="mt-1 text-red-600 text-sm">{{ $message }}</p>
                         @enderror

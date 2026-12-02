@@ -204,11 +204,11 @@ Ride Created (v1) → Users Join (stored with v1)
 | RideChanged | Ride updated | Notify attendees when route/date version increments |
 | RideCancelled | Ride deleted ("Cancel Ride") | Notify confirmed current-version attendees (excluding organizer) before the ride is removed |
 | NewComment / CommentReply | Comment posted | Notify route owner / parent commenter |
-| RideReminder | Scheduled (daily) | Notify attendees 24h before a ride |
+| RideReminder | Scheduled (hourly) | Notify attendees within `RIDE_REMINDER_HOURS` before a ride |
 
 Notifications are delivered in-app and processed through the database queue (`QUEUE_CONNECTION=database`). GPX parsing is performed synchronously by the `GpxParser` service.
 
-Past `planned`/`confirmed` group rides are auto-marked `completed` by the scheduled `rides:mark-past-completed` command (`routes/console.php`, daily at 00:05); cancelled rides are left untouched.
+Past `planned`/`confirmed` group rides are auto-marked `completed` by the scheduled `rides:mark-past-completed` command (`routes/console.php`, hourly); cancelled rides are left untouched.
 
 ## Security Considerations
 

@@ -193,8 +193,8 @@ to keep.
 
 Two commands are scheduled (`routes/console.php`):
 
-- `rides:send-reminders` — daily at 08:00 (ride site timezone); notifies confirmed attendees about rides starting soon.
-- `rides:mark-past-completed` — daily at 00:05 (ride site timezone); marks past planned/confirmed rides as completed.
+- `rides:send-reminders` — hourly; reminds confirmed attendees about rides starting soon.
+- `rides:mark-past-completed` — hourly; marks planned/confirmed rides as completed once the ride's start time plus its estimated duration (`routes.estimated_time_min`, null or zero → start time; multi-route rides use the most-voted route with the primary as fallback) has passed. Cancelled rides are left untouched.
 
 `routes:analyze-surface` is **not** scheduled; run it manually (e.g. `php artisan
 routes:analyze-surface --missing`) or wire it into your own schedule. It calls the

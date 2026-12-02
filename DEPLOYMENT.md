@@ -174,7 +174,7 @@ or config. To clear: `php artisan optimize:clear`.
 The scheduled commands live in `routes/console.php` and require cron:
 
 - `rides:send-reminders` — hourly; reminds confirmed attendees once per ride when it falls within `RIDE_REMINDER_HOURS` (default 24, `.env`) of its start time. Sent-once is tracked by `group_rides.reminder_sent_at`.
-- `rides:mark-past-completed` — hourly; marks past planned/confirmed rides as completed.
+- `rides:mark-past-completed` — hourly; marks planned/confirmed rides as completed once the ride's start time plus its estimated duration (`routes.estimated_time_min`, null or zero → start time; multi-route rides use the most-voted route with the primary as fallback) has passed. Cancelled rides are left untouched.
 
 Both run `->withoutOverlapping()`; the scheduler process (also required for the queue) handles them.
 

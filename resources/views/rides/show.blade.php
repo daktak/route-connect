@@ -323,6 +323,33 @@
                         @endif
                     </div>
                 </div>
+
+                <!-- Comments -->
+                <div class="bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-gray-100 dark:border-gray-800 p-6">
+                    <h3 class="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-4">Comments ({{ $ride->comments()->count() }})</h3>
+
+                    @if($isAttendee)
+                        <form @submit.prevent="submit()" x-data="routeComments('{{ route('rides.comments.store', $ride) }}')" class="mb-6">
+                            <textarea name="content" x-model="content" rows="3" placeholder="Write a comment..." class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent" required></textarea>
+                            <div class="mt-2 flex justify-end">
+                                <button type="submit" :disabled="posting" class="bg-primary text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-primary-hover transition-colors disabled:opacity-50 disabled:cursor-not-allowed">
+                                    <span x-show="!posting">Post Comment</span>
+                                    <span x-show="posting" x-cloak>Posting...</span>
+                                </button>
+                            </div>
+                        </form>
+                    @elseif(auth()->check())
+                        <p class="text-center text-gray-500 py-4">Only attendees can comment on this ride.</p>
+                    @else
+                        <p class="text-center text-gray-500 py-4"><a href="{{ route('login') }}" class="text-primary hover:underline">Log in</a> to comment.</p>
+                    @endif
+
+                    <div id="comments-list" class="space-y-6">
+                        @foreach($ride->comments as $comment)
+                            @include('rides.partials.comment', ['comment' => $comment])
+                        @endforeach
+                    </div>
+                </div>
             </div>
 
             <!-- Sidebar -->

@@ -134,6 +134,24 @@ class GroupRide extends Model
             ->with('user');
     }
 
+    public function comments(): HasMany
+    {
+        return $this->hasMany(RideComment::class, 'ride_id')->whereNull('parent_id')->with('replies')->latest();
+    }
+
+    public function isAttendee(?int $userId): bool
+    {
+        if (! $userId) {
+            return false;
+        }
+
+        return $this->attendees()
+            ->where('user_id', $userId)
+            ->where('ride_version', $this->version)
+            ->where('status', 'confirmed')
+            ->exists();
+    }
+
     public function getAttendeesCountAttribute(): int
     {
         return $this->confirmedAttendees()

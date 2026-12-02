@@ -23,7 +23,7 @@
                 'Routes' => $user->routes_count,
                 'Rides organized' => $user->organized_rides_count,
                 'Rides joined' => $user->attended_rides_count,
-                'Comments' => $user->comments_count,
+                'Comments' => $user->comments_count + $user->ride_comments_count,
                 'Ratings' => $user->ratings_count,
             ] as $label => $count)
                 <div class="bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-gray-100 dark:border-gray-800 p-5">

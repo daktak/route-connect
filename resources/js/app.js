@@ -923,11 +923,17 @@ Alpine.data('commentItem', () => ({
     saving: false,
     commentId: null,
     routeId: null,
+    updateUrl: null,
+    deleteUrl: null,
+    replyUrl: null,
     originalContent: '',
 
     init() {
         this.commentId = this.$el.dataset.commentId;
-        this.routeId = this.$el.dataset.routeId;
+        this.routeId = this.$el.dataset.routeId || this.$el.dataset.rideId;
+        this.updateUrl = this.$el.dataset.updateUrl || appUrl(`/comments/${this.commentId}`);
+        this.deleteUrl = this.$el.dataset.deleteUrl || appUrl(`/comments/${this.commentId}`);
+        this.replyUrl = this.$el.dataset.replyUrl || appUrl(`/routes/${this.routeId}/comments`);
         this.originalContent = this.$el.dataset.content || '';
         this.editContent = this.originalContent;
     },
@@ -944,7 +950,7 @@ Alpine.data('commentItem', () => ({
 
         this.saving = true;
         try {
-            const response = await fetch(appUrl(`/comments/${this.commentId}`), {
+            const response = await fetch(this.updateUrl, {
                 method: 'PUT',
                 credentials: 'same-origin',
                 headers: {
@@ -970,7 +976,7 @@ Alpine.data('commentItem', () => ({
         if (!confirm('Delete this comment?')) return;
 
         try {
-            const response = await fetch(appUrl(`/comments/${this.commentId}`), {
+            const response = await fetch(this.deleteUrl, {
                 method: 'DELETE',
                 credentials: 'same-origin',
                 headers: {
@@ -992,7 +998,7 @@ Alpine.data('commentItem', () => ({
 
         this.saving = true;
         try {
-            const response = await fetch(appUrl(`/routes/${this.routeId}/comments`), {
+            const response = await fetch(this.replyUrl, {
                 method: 'POST',
                 credentials: 'same-origin',
                 headers: {

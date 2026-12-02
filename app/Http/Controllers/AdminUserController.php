@@ -20,6 +20,7 @@ class AdminUserController extends Controller
             'routes',
             'ratings',
             'comments',
+            'rideComments',
             'organizedRides',
             'attendedRides',
         ]);
@@ -48,6 +49,7 @@ class AdminUserController extends Controller
             'routes',
             'ratings',
             'comments',
+            'rideComments',
             'organizedRides',
             'attendedRides',
         ]);

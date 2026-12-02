@@ -49,6 +49,11 @@ class User extends Authenticatable
         return $this->hasMany(RouteComment::class)->latest();
     }
 
+    public function rideComments(): HasMany
+    {
+        return $this->hasMany(RideComment::class)->latest();
+    }
+
     public function organizedRides(): HasMany
     {
         return $this->hasMany(GroupRide::class, 'organizer_id')->latest('ride_date');

@@ -241,6 +241,8 @@ class RideController extends Controller
             'routeOptions.route',
             'meetingPoints',
             'attendees.startMeetingPoint',
+            'comments.user',
+            'comments.replies.user',
         ]);
 
         $ride->weather = $ride->ride_date->isFuture()
@@ -254,6 +256,7 @@ class RideController extends Controller
         return view('rides.show', [
             'ride' => $ride,
             'multipleRoutes' => $ride->routeOptions->count() > 1,
+            'isAttendee' => $ride->isAttendee(auth()->id()),
         ]);
     }
 

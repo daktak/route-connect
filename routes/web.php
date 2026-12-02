@@ -8,6 +8,7 @@ use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\RatingController;
 use App\Http\Controllers\RideAttendeeController;
+use App\Http\Controllers\RideCommentController;
 use App\Http\Controllers\RideController;
 use App\Http\Controllers\RideRouteVoteController;
 use App\Http\Controllers\RouteController;
@@ -43,6 +44,11 @@ Route::put('/preferences/theme', [RoutePreferenceController::class, 'updateTheme
 
 // Route Ratings
 Route::post('/routes/{route}/rate', [RatingController::class, 'store'])->name('routes.rate')->middleware('auth');
+
+// Ride Comments
+Route::post('/rides/{ride}/comments', [RideCommentController::class, 'store'])->name('rides.comments.store')->middleware('auth');
+Route::put('/ride-comments/{rideComment}', [RideCommentController::class, 'update'])->name('ride-comments.update')->middleware('auth');
+Route::delete('/ride-comments/{rideComment}', [RideCommentController::class, 'destroy'])->name('ride-comments.destroy')->middleware('auth');
 
 // Route Comments
 Route::post('/routes/{route}/comments', [CommentController::class, 'store'])->name('routes.comments.store')->middleware('auth');

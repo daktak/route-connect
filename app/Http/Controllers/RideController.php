@@ -513,7 +513,8 @@ class RideController extends Controller
                     $existing->get($id)->update($attributes);
                     $keptIds[] = $id;
                 } else {
-                    $ride->meetingPoints()->create($attributes);
+                    $created = $ride->meetingPoints()->create($attributes);
+                    $keptIds[] = $created->id;
                 }
             });
 

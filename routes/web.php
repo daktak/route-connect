@@ -4,12 +4,16 @@ use App\Http\Controllers\AdminUserController;
 use App\Http\Controllers\CommentController;
 use App\Http\Controllers\FeatureController;
 use App\Http\Controllers\GpxController;
+use App\Http\Controllers\GroupController;
+use App\Http\Controllers\GroupInvitationController;
+use App\Http\Controllers\GroupMemberController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\RatingController;
 use App\Http\Controllers\RideAttendeeController;
 use App\Http\Controllers\RideCommentController;
 use App\Http\Controllers\RideController;
+use App\Http\Controllers\RideInvitationController;
 use App\Http\Controllers\RideRouteVoteController;
 use App\Http\Controllers\RouteController;
 use App\Http\Controllers\RoutePreferenceController;
@@ -76,6 +80,39 @@ Route::get('/rides/{ride}/attendee-status', [RideAttendeeController::class, 'sta
 
 // Ride Route Votes
 Route::post('/rides/{ride}/vote', [RideRouteVoteController::class, 'store'])->name('rides.vote')->middleware('auth');
+
+// Ride invitations
+Route::middleware('auth')->group(function () {
+    Route::post('/rides/{ride}/invitations', [RideInvitationController::class, 'store'])->name('rides.invitations.store');
+    Route::delete('/rides/{ride}/invitations/{invitation}', [RideInvitationController::class, 'destroy'])->name('rides.invitations.destroy');
+    Route::post('/ride-invitations/{invitation}/accept', [RideInvitationController::class, 'accept'])->name('ride-invitations.accept');
+    Route::post('/ride-invitations/{invitation}/decline', [RideInvitationController::class, 'decline'])->name('ride-invitations.decline');
+});
+
+// User groups
+if (config('groups.enabled', true)) {
+    Route::middleware('auth')->group(function () {
+        Route::get('/groups', [GroupController::class, 'index'])->name('groups.index');
+        Route::get('/groups/create', [GroupController::class, 'create'])->name('groups.create');
+        Route::post('/groups', [GroupController::class, 'store'])->name('groups.store');
+        Route::get('/groups/{group}', [GroupController::class, 'show'])->name('groups.show');
+        Route::get('/groups/{group}/edit', [GroupController::class, 'edit'])->name('groups.edit');
+        Route::put('/groups/{group}', [GroupController::class, 'update'])->name('groups.update');
+        Route::patch('/groups/{group}', [GroupController::class, 'update']);
+        Route::delete('/groups/{group}', [GroupController::class, 'destroy'])->name('groups.destroy');
+
+        Route::get('/groups/{group}/members', [GroupMemberController::class, 'index'])->name('groups.members.index');
+        Route::post('/groups/{group}/members', [GroupMemberController::class, 'store'])->name('groups.members.store');
+        Route::patch('/groups/{group}/members/{member}', [GroupMemberController::class, 'update'])->name('groups.members.update');
+        Route::delete('/groups/{group}/members/{member}', [GroupMemberController::class, 'destroy'])->name('groups.members.destroy');
+
+        Route::post('/groups/{group}/invitations', [GroupInvitationController::class, 'store'])->name('groups.invitations.store');
+        Route::delete('/groups/{group}/invitations/{invitation}', [GroupInvitationController::class, 'destroy'])->name('groups.invitations.destroy');
+        Route::get('/group-invitations', [GroupInvitationController::class, 'index'])->name('group-invitations.index');
+        Route::post('/group-invitations/{invitation}/accept', [GroupInvitationController::class, 'accept'])->name('group-invitations.accept');
+        Route::post('/group-invitations/{invitation}/decline', [GroupInvitationController::class, 'decline'])->name('group-invitations.decline');
+    });
+}
 
 // Admin - User management
 Route::middleware('auth')->prefix('admin')->name('admin.')->group(function () {

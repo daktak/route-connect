@@ -37,8 +37,8 @@ class NotifyCommentCreated
             ? "{$author->name} replied to a comment on"
             : "{$author->name} commented on";
 
-        $this->sendToDiscord(
-            $action.' '.$this->link($route->name, route('routes.show', $route).'#comment-'.$comment->id).'.'
-        );
+        if ($route->isOpenEvent()) {
+            $this->sendToGlobal($action.' '.$this->link($route->name, route('routes.show', $route).'#comment-'.$comment->id).'.');
+        }
     }
 }

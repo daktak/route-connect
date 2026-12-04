@@ -48,10 +48,23 @@
                     </div>
 
                     <div>
-                        <label class="flex items-center gap-2 cursor-pointer">
-                            <input type="checkbox" name="is_public" value="1" {{ old('is_public', $route->is_public) ? 'checked' : '' }} class="rounded border-gray-300 text-primary focus:ring-primary">
-                            <span class="text-sm text-gray-700 dark:text-gray-300">Public Route</span>
-                        </label>
+                        <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Visibility</label>
+                        <select name="visibility" class="w-full px-3 py-2 border border-gray-300 rounded-lg">
+                            <option value="public" @selected(old('visibility', $route->visibility ?? ($route->is_public ? 'public' : 'private')) === 'public')>Public</option>
+                            <option value="private" @selected(old('visibility', $route->visibility ?? 'private') === 'private')>Private</option>
+                            <option value="group" @selected(old('visibility', $route->visibility ?? 'public') === 'group')>Group only</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Group</label>
+                        <select name="group_id" class="w-full px-3 py-2 border border-gray-300 rounded-lg">
+                            <option value="">No group</option>
+                            @if(config('groups.enabled', true) && auth()->check())
+                                @foreach(auth()->user()->groups()->get() as $group)
+                                    <option value="{{ $group->id }}" @selected(old('group_id', $route->group_id) == $group->id)>{{ $group->name }}</option>
+                                @endforeach
+                            @endif
+                        </select>
                     </div>
                 </div>
             </div>

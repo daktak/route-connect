@@ -4,6 +4,7 @@ namespace App\Listeners\Concerns;
 
 use App\Jobs\SendDiscordMessage;
 use App\Jobs\SendMatrixMessage;
+use App\Models\Group;
 use App\Models\GroupRide;
 
 trait BuildsDiscordMessages
@@ -38,7 +39,25 @@ trait BuildsDiscordMessages
 
     protected function sendToDiscord(string $content): void
     {
+        $this->sendToGlobal($content);
+    }
+
+    protected function sendToGlobal(string $content): void
+    {
         SendDiscordMessage::dispatch($content);
         SendMatrixMessage::dispatch($content);
+    }
+
+    protected function sendToGroupMatrix(string $content, ?Group $group, bool $openEvent = false): void
+    {
+        if (! $group || ! $group->matrix_room_id) {
+            return;
+        }
+
+        if ($openEvent && $group->matrixNotificationsMode() !== 'group_and_open') {
+            return;
+        }
+
+        SendMatrixMessage::dispatch($content, null, [$group->matrix_room_id]);
     }
 }

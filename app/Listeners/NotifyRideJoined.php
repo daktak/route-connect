@@ -19,8 +19,8 @@ class NotifyRideJoined
             $ride->organizer->notify(new RideJoinedNotification($ride, $event->attendee));
         }
 
-        $this->sendToDiscord(
-            "{$event->attendee->name} has joined ride {$this->link($this->rideName($ride), route('rides.show', $ride))}."
-        );
+        if ($ride->isOpenEvent()) {
+            $this->sendToGlobal("{$event->attendee->name} has joined ride {$this->link($this->rideName($ride), route('rides.show', $ride))}.");
+        }
     }
 }

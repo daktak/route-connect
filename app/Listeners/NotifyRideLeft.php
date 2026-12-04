@@ -19,8 +19,8 @@ class NotifyRideLeft
             $ride->organizer->notify(new RideLeftNotification($ride, $event->attendee));
         }
 
-        $this->sendToDiscord(
-            "{$event->attendee->name} has left ride {$this->link($this->rideName($ride), route('rides.show', $ride))}."
-        );
+        if ($ride->isOpenEvent()) {
+            $this->sendToGlobal("{$event->attendee->name} has left ride {$this->link($this->rideName($ride), route('rides.show', $ride))}.");
+        }
     }
 }

@@ -15,4 +15,6 @@ return [
 
     'reminder_hours' => (int) env('RIDE_REMINDER_HOURS', 24),
 
+    'allow_nonmember_invite_only' => (bool) env('ALLOW_NONMEMBER_INVITE_ONLY_RIDES', false),
+
 ];

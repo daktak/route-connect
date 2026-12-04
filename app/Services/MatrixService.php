@@ -10,7 +10,7 @@ use Illuminate\Support\Str;
 
 class MatrixService
 {
-    public function post(string $content, ?string $txnId = null): bool
+    public function post(string $content, ?string $txnId = null, ?array $roomIds = null): bool
     {
         $homeserver = trim((string) config('services.matrix.homeserver_url'));
         $homeserver = preg_replace('#^//+#', '', rtrim($homeserver, '/'));
@@ -20,7 +20,7 @@ class MatrixService
 
         $username = (string) config('services.matrix.username');
         $password = (string) config('services.matrix.password');
-        $roomIds = (array) config('services.matrix.room_ids', []);
+        $roomIds = $roomIds !== null ? $roomIds : (array) config('services.matrix.room_ids', []);
         $timeout = (int) config('services.matrix.timeout', 5);
         $txnId = $txnId ?: (string) Str::uuid();
 

@@ -16,8 +16,8 @@ class NotifyRideReminder
             $user->notify(new RideReminderNotification($event->ride));
         }
 
-        $this->sendToDiscord(
-            "Reminder: ride {$this->link($this->rideName($event->ride), route('rides.show', $event->ride))} starts at {$this->rideWhen($event->ride)}."
-        );
+        if ($event->ride->isOpenEvent()) {
+            $this->sendToGlobal("Reminder: ride {$this->link($this->rideName($event->ride), route('rides.show', $event->ride))} starts at {$this->rideWhen($event->ride)}.");
+        }
     }
 }

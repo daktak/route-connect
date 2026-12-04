@@ -23,14 +23,17 @@ class SendMatrixMessage implements ShouldQueue
 
     public ?bool $enabled = null;
 
-    public function __construct(public string $content, ?string $txnId = null)
+    public ?array $roomIds = null;
+
+    public function __construct(public string $content, ?string $txnId = null, ?array $roomIds = null)
     {
         $this->txnId = $txnId ?: (string) Str::uuid();
+        $this->roomIds = $roomIds;
 
         $homeserver = trim((string) config('services.matrix.homeserver_url'));
         $username = (string) config('services.matrix.username');
         $password = (string) config('services.matrix.password');
-        $roomIds = (array) config('services.matrix.room_ids', []);
+        $roomIds = $roomIds !== null ? $roomIds : (array) config('services.matrix.room_ids', []);
 
         $this->enabled = $homeserver !== '' && $username !== '' && $password !== '' && $roomIds !== [];
     }
@@ -40,13 +43,13 @@ class SendMatrixMessage implements ShouldQueue
         $homeserver = trim((string) config('services.matrix.homeserver_url'));
         $username = (string) config('services.matrix.username');
         $password = (string) config('services.matrix.password');
-        $roomIds = (array) config('services.matrix.room_ids', []);
+        $roomIds = $this->roomIds !== null ? $this->roomIds : (array) config('services.matrix.room_ids', []);
 
         if ($this->enabled === false || $homeserver === '' || $username === '' || $password === '' || $roomIds === []) {
             return;
         }
 
-        if (! $matrix->post($this->content, $this->txnId)) {
+        if (! $matrix->post($this->content, $this->txnId, $roomIds)) {
             throw new RuntimeException('Failed to post Matrix message');
         }
     }

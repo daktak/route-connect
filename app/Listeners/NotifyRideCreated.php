@@ -24,11 +24,20 @@ class NotifyRideCreated
             ? $this->link($meetingName, $mapUrl)
             : ($meetingName ?: 'TBA');
 
-        $this->sendToDiscord(
-            "{$event->creator->name} has created a ride "
-            .$this->link($this->rideName($ride), route('rides.show', $ride))
-            ." using route {$this->link($routeName, $routeUrl)}"
-            ." leaving from {$meeting} at {$this->rideWhen($ride)}."
-        );
+        if ($ride->isOpenEvent()) {
+            $message = "{$event->creator->name} has created a ride "
+                .$this->link($this->rideName($ride), route('rides.show', $ride))
+                ." using route {$this->link($routeName, $routeUrl)}"
+                ." leaving from {$meeting} at {$this->rideWhen($ride)}.";
+
+            $this->sendToGlobal($message);
+            $this->sendToGroupMatrix($message, $ride->group, true);
+        } elseif ($ride->group_id !== null) {
+            $this->sendToGroupMatrix(
+                "{$event->creator->name} has created a ride ".$this->link($this->rideName($ride), route('rides.show', $ride)).' in '.$ride->group?->name.'.',
+                $ride->group,
+                false
+            );
+        }
     }
 }

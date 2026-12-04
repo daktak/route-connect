@@ -11,7 +11,8 @@ class RideCommentController extends Controller
 {
     public function store(Request $request, GroupRide $ride)
     {
-        abort_unless($ride->isAttendee(Auth::id()), 403);
+        $this->authorize('view', $ride);
+        $this->authorize('create', [RideComment::class, $ride]);
 
         $request->validate([
             'content' => 'required|string|max:5000',

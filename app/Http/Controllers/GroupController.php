@@ -1,0 +1,233 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\Group;
+use App\Models\GroupMember;
+use App\Models\GroupPermission;
+use App\Models\GroupRide;
+use App\Models\Permission;
+use App\Models\Role;
+use App\Models\Route;
+use App\Models\User;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Str;
+
+class GroupController extends Controller
+{
+    public function index()
+    {
+        $this->authorize('viewAny', Group::class);
+
+        $user = Auth::user();
+        $groups = Group::with(['members.role', 'routes', 'rides'])->orderBy('name')->get();
+        $memberGroupIds = $user->groups()->pluck('groups.id');
+        $adminGroupIds = $user->groups()
+            ->whereHas('members', fn ($q) => $q->where('user_id', $user->id)->whereHas('role', fn ($r) => $r->where('slug', 'admin')))
+            ->pluck('groups.id');
+
+        return view('groups.index', [
+            'groups' => $groups,
+            'memberGroupIds' => $memberGroupIds,
+            'adminGroupIds' => $adminGroupIds,
+            'canCreate' => $user->can('create', Group::class),
+        ]);
+    }
+
+    public function create()
+    {
+        $this->authorize('create', Group::class);
+
+        return view('groups.create', [
+            'users' => User::orderBy('name')->get(['id', 'name', 'email']),
+            'canAssignFirstAdmin' => Auth::user()->isAdmin() && ! config('groups.anyone_can_create', true),
+        ]);
+    }
+
+    public function store(Request $request)
+    {
+        $this->authorize('create', Group::class);
+
+        $request->validate([
+            'name' => 'required|string|max:255',
+            'slug' => 'nullable|string|max:255|unique:groups,slug',
+            'description' => 'nullable|string',
+            'first_group_admin_user_id' => 'nullable|integer|exists:users,id',
+        ]);
+
+        $slug = $request->filled('slug')
+            ? Str::slug($request->input('slug'))
+            : Str::slug($request->input('name'));
+
+        $slug = $this->uniqueSlug($slug);
+
+        if (! config('groups.anyone_can_create', true) && Auth::user()->isAdmin()) {
+            $request->validate(['first_group_admin_user_id' => 'required|integer|exists:users,id']);
+        }
+
+        $group = Group::create([
+            'name' => $request->input('name'),
+            'slug' => $slug,
+            'description' => $request->input('description'),
+            'created_by' => Auth::id(),
+        ]);
+
+        $adminRoleId = Role::where('slug', 'admin')->value('id');
+        $memberRoleId = Role::where('slug', 'member')->value('id');
+
+        $adminUserId = $request->filled('first_group_admin_user_id')
+            ? $request->integer('first_group_admin_user_id')
+            : Auth::id();
+
+        GroupMember::create([
+            'group_id' => $group->id,
+            'user_id' => $adminUserId,
+            'role_id' => $adminRoleId,
+            'joined_at' => now(),
+        ]);
+
+        if ($adminUserId !== Auth::id()) {
+            GroupMember::firstOrCreate(
+                ['group_id' => $group->id, 'user_id' => Auth::id()],
+                ['role_id' => $memberRoleId, 'joined_at' => now()]
+            );
+        }
+
+        $this->seedDefaultPermissions($group->id);
+
+        return redirect()->route('groups.show', $group)->with('success', 'Group created.');
+    }
+
+    public function show(Group $group)
+    {
+        $this->authorize('view', $group);
+
+        $user = Auth::user();
+        $group->load(['members.role', 'members.user', 'invitations.role', 'invitations.user', 'permissions.permission', 'routes', 'rides']);
+
+        $isMember = $group->isMember($user);
+        $isAdmin = $group->isAdmin($user) || $user->isAdmin();
+
+        $routes = Route::visibleTo($user)
+            ->where(fn ($q) => $q->whereNull('group_id')->orWhere('group_id', $group->id))
+            ->orderBy('name')
+            ->get();
+
+        $rides = GroupRide::visibleTo($user)
+            ->where(fn ($q) => $q->whereNull('group_id')->orWhere('group_id', $group->id))
+            ->orderBy('ride_date')
+            ->get();
+
+        return view('groups.show', compact('group', 'isMember', 'isAdmin', 'routes', 'rides'));
+    }
+
+    public function edit(Group $group)
+    {
+        $this->authorize('update', $group);
+
+        $group->load('permissions.permission');
+
+        return view('groups.edit', compact('group'));
+    }
+
+    public function update(Request $request, Group $group)
+    {
+        $this->authorize('update', $group);
+
+        $request->validate([
+            'name' => 'required|string|max:255',
+            'slug' => 'required|string|max:255|unique:groups,slug,'.$group->id,
+            'description' => 'nullable|string',
+            'matrix_room_id' => 'nullable|string|max:255',
+            'matrix_notifications_mode' => 'required|in:group,group_and_open',
+            'allow_route_comments' => 'nullable|boolean',
+            'allow_route_ratings' => 'nullable|boolean',
+            'allow_group_ride_creation' => 'nullable|boolean',
+            'allow_group_route_creation' => 'nullable|boolean',
+        ]);
+
+        $group->update([
+            'name' => $request->input('name'),
+            'slug' => Str::slug($request->input('slug')),
+            'description' => $request->input('description'),
+            'matrix_room_id' => $request->input('matrix_room_id'),
+            'matrix_notifications_mode' => $request->input('matrix_notifications_mode', 'group'),
+        ]);
+
+        $this->setPermission($group->id, 'allow_route_comments', $request->boolean('allow_route_comments'));
+        $this->setPermission($group->id, 'allow_route_ratings', $request->boolean('allow_route_ratings'));
+        $this->setPermission($group->id, 'allow_group_ride_creation', $request->boolean('allow_group_ride_creation'));
+        $this->setPermission($group->id, 'allow_group_route_creation', $request->boolean('allow_group_route_creation'));
+
+        return redirect()->route('groups.show', $group)->with('success', 'Group updated.');
+    }
+
+    public function destroy(Request $request, Group $group)
+    {
+        $this->authorize('delete', $group);
+
+        $strategy = $request->input('deletion_strategy');
+        $confirmed = $request->boolean('confirmed');
+
+        if ($group->hasFutureRides()) {
+            abort_unless($confirmed && in_array($strategy, ['release_content', 'delete_with_group'], true), 422, 'Confirm group deletion.');
+
+            if ($strategy === 'release_content') {
+                Route::where('group_id', $group->id)->update([
+                    'visibility' => 'public',
+                    'is_public' => true,
+                    'group_id' => null,
+                ]);
+            } elseif ($strategy === 'delete_with_group') {
+                Route::where('group_id', $group->id)->delete();
+                GroupRide::where('group_id', $group->id)->delete();
+            }
+        }
+
+        $group->delete();
+
+        return redirect()->route('groups.index')->with('success', 'Group deleted.');
+    }
+
+    private function seedDefaultPermissions(int $groupId): void
+    {
+        $permissionIds = Permission::whereIn('slug', [
+            'allow_route_comments', 'allow_route_ratings', 'allow_group_ride_creation', 'allow_group_route_creation',
+        ])->pluck('id');
+
+        foreach ($permissionIds as $permissionId) {
+            GroupPermission::create([
+                'group_id' => $groupId,
+                'permission_id' => $permissionId,
+                'allowed' => true,
+            ]);
+        }
+    }
+
+    private function setPermission(int $groupId, string $slug, bool $allowed): void
+    {
+        $permissionId = Permission::where('slug', $slug)->value('id');
+        if (! $permissionId) {
+            return;
+        }
+
+        GroupPermission::updateOrCreate(
+            ['group_id' => $groupId, 'permission_id' => $permissionId],
+            ['allowed' => $allowed]
+        );
+    }
+
+    private function uniqueSlug(string $slug): string
+    {
+        $base = $slug ?: 'group';
+        $candidate = $base;
+        $i = 2;
+        while (Group::where('slug', $candidate)->exists()) {
+            $candidate = $base.'-'.$i;
+            $i++;
+        }
+
+        return $candidate;
+    }
+}

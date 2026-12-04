@@ -1,0 +1,106 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+
+class Group extends Model
+{
+    protected $fillable = [
+        'name', 'slug', 'description', 'created_by', 'matrix_room_id', 'matrix_notifications_mode',
+    ];
+
+    public function creator(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'created_by');
+    }
+
+    public function members(): HasMany
+    {
+        return $this->hasMany(GroupMember::class);
+    }
+
+    public function users(): BelongsToMany
+    {
+        return $this->belongsToMany(User::class, 'group_members')->withPivot(['role_id', 'joined_at'])->withTimestamps();
+    }
+
+    public function admins(): HasMany
+    {
+        return $this->members()->whereHas('role', fn ($q) => $q->where('slug', 'admin'));
+    }
+
+    public function invitations(): HasMany
+    {
+        return $this->hasMany(GroupInvitation::class);
+    }
+
+    public function permissions(): BelongsToMany
+    {
+        return $this->belongsToMany(Permission::class, 'group_permissions')->withPivot('allowed');
+    }
+
+    public function routes(): HasMany
+    {
+        return $this->hasMany(Route::class);
+    }
+
+    public function rides(): HasMany
+    {
+        return $this->hasMany(GroupRide::class);
+    }
+
+    public function isMember(?User $user): bool
+    {
+        if (! $user) {
+            return false;
+        }
+
+        return $this->members()->where('user_id', $user->id)->exists();
+    }
+
+    public function isAdmin(?User $user): bool
+    {
+        if (! $user) {
+            return false;
+        }
+
+        return $this->members()->where('user_id', $user->id)
+            ->whereHas('role', fn ($q) => $q->where('slug', 'admin'))
+            ->exists();
+    }
+
+    public function hasPermission(string $slug): bool
+    {
+        return $this->permissions()->where('permissions.slug', $slug)
+            ->where('group_permissions.allowed', true)
+            ->exists();
+    }
+
+    public function hasFutureRides(): bool
+    {
+        return $this->rides()
+            ->where('ride_date', '>', now())
+            ->whereNotIn('status', ['cancelled'])
+            ->exists();
+    }
+
+    public function isEmpty(): bool
+    {
+        return ! $this->hasFutureRides()
+            && ! $this->members()->exists()
+            && ! $this->routes()->exists()
+            && ! $this->rides()->exists()
+            && ! $this->invitations()->exists();
+    }
+
+    public function matrixNotificationsMode(): string
+    {
+        return in_array($this->matrix_notifications_mode, ['group', 'group_and_open'], true)
+            ? $this->matrix_notifications_mode
+            : 'group';
+    }
+}

@@ -19,8 +19,8 @@ class NotifyRideCancelled
             $attendee->user?->notify(new RideCancelledNotification($ride, $event->message));
         }
 
-        $this->sendToDiscord(
-            "Ride {$this->rideName($ride)} scheduled for {$this->rideWhen($ride)} has been cancelled."
-        );
+        if ($ride->isOpenEvent()) {
+            $this->sendToGlobal("Ride {$this->rideName($ride)} scheduled for {$this->rideWhen($ride)} has been cancelled.");
+        }
     }
 }

@@ -4,6 +4,7 @@ namespace App\Policies;
 
 use App\Models\Route;
 use App\Models\User;
+use App\Services\GroupPermissionService;
 
 class RoutePolicy
 {
@@ -14,7 +15,7 @@ class RoutePolicy
 
     public function view(User $user, Route $route): bool
     {
-        return $route->is_public || $route->user_id === $user->id;
+        return app(GroupPermissionService::class)->canViewRoute($user, $route);
     }
 
     public function create(User $user): bool
@@ -24,16 +25,43 @@ class RoutePolicy
 
     public function update(User $user, Route $route): bool
     {
-        return $route->user_id === $user->id || $user->isAdmin();
+        if ($route->user_id === $user->id || $user->isAdmin()) {
+            return true;
+        }
+
+        return $route->group_id !== null
+            && $route->group
+            && $route->group->isAdmin($user);
     }
 
     public function delete(User $user, Route $route): bool
     {
-        return $route->user_id === $user->id || $user->isAdmin();
+        if ($route->user_id === $user->id || $user->isAdmin()) {
+            return true;
+        }
+
+        return $route->group_id !== null
+            && $route->group
+            && $route->group->isAdmin($user);
     }
 
     public function download(User $user, Route $route): bool
     {
-        return $route->is_public || $route->user_id === $user->id;
+        return $this->view($user, $route);
+    }
+
+    public function rate(User $user, Route $route): bool
+    {
+        return app(GroupPermissionService::class)->canRateRoute($user, $route);
+    }
+
+    public function comment(User $user, Route $route): bool
+    {
+        return app(GroupPermissionService::class)->canCommentOnRoute($user, $route);
+    }
+
+    public function createComment(User $user, Route $route): bool
+    {
+        return $this->comment($user, $route);
     }
 }

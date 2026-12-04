@@ -24,6 +24,11 @@
                 </a>
 
                 @auth
+                    @if(config('groups.enabled', true))
+                        <a href="{{ route('groups.index') }}" class="text-sm font-medium text-gray-700 dark:text-gray-300 hover:text-primary transition-colors">
+                            Groups
+                        </a>
+                    @endif
                     <a href="{{ route('routes.create') }}" class="text-sm font-medium {{ request()->routeIs('routes.create') ? 'text-primary' : 'text-gray-700 dark:text-gray-300 hover:text-primary' }} transition-colors">
                         Add Route
                     </a>
@@ -161,6 +166,11 @@
                 <a href="{{ route('routes.map') }}" class="px-2 py-2 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:bg-gray-900 rounded">Map</a>
                 <a href="{{ route('rides.index') }}" class="px-2 py-2 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:bg-gray-900 rounded">Group Rides</a>
                 @auth
+                    @if(config('groups.enabled', true))
+                        <a href="{{ route('groups.index') }}" class="text-sm font-medium text-gray-700 dark:text-gray-300 hover:text-primary transition-colors">
+                            Groups
+                        </a>
+                    @endif
                     <a href="{{ route('routes.create') }}" class="px-2 py-2 rounded {{ request()->routeIs('routes.create') ? 'text-primary font-medium bg-primary/10' : 'text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:bg-gray-900' }}">Add Route</a>
                     <a href="{{ route('rides.create') }}" class="px-2 py-2 rounded {{ request()->routeIs('rides.create') ? 'text-primary font-medium bg-primary/10' : 'text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:bg-gray-900' }}">Create Ride</a>
                     <hr class="my-2 border-gray-100 dark:border-gray-800">

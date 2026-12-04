@@ -2,9 +2,11 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Group;
 use App\Models\Route;
 use App\Services\GpxGenerator;
 use App\Services\GpxParser;
+use App\Services\GroupPermissionService;
 use App\Services\SurfaceAnalyzer;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -21,7 +23,7 @@ class RouteController extends Controller
             return $redirect;
         }
 
-        $query = Route::public()
+        $query = Route::visibleTo(Auth::user())
             ->with(['user', 'features', 'avgRatingModel', 'upcomingRides'])
             ->withCount(['ratings', 'comments']);
 
@@ -89,7 +91,7 @@ class RouteController extends Controller
             return $redirect;
         }
 
-        $query = Route::public()->whereNotNull('geometry');
+        $query = Route::visibleTo(Auth::user())->whereNotNull('geometry');
 
         // Apply same filters as index
         if ($request->filled('search')) {
@@ -203,6 +205,8 @@ class RouteController extends Controller
             'difficulty' => ['nullable', Rule::in(['easy', 'moderate', 'hard', 'expert'])],
             'estimated_time_min' => 'nullable|integer|min:1',
             'is_public' => 'boolean',
+            'visibility' => ['nullable', Rule::in(['public', 'private', 'group'])],
+            'group_id' => 'nullable|integer|exists:groups,id',
             'features' => 'nullable|array',
             'features.*' => 'string',
             'custom_feature' => 'nullable|string',
@@ -247,7 +251,9 @@ class RouteController extends Controller
                 'elevation_gain_m' => $parsed['elevation_gain_m'],
                 'estimated_time_min' => $request->estimated_time_min ?? $parsed['estimated_time_min'],
                 'difficulty' => $request->difficulty ?? $parsed['difficulty'] ?? 'moderate',
-                'is_public' => $request->boolean('is_public', true),
+                'is_public' => $this->isPublicForVisibility($request),
+                'visibility' => $this->visibilityFromRequest($request),
+                'group_id' => $request->filled('group_id') ? $request->integer('group_id') : null,
                 'gpx_file_path' => $path,
             ]);
 
@@ -271,6 +277,8 @@ class RouteController extends Controller
 
     public function show(Route $route)
     {
+        $this->authorize('view', $route);
+
         $route->load([
             'user',
             'features',
@@ -302,6 +310,8 @@ class RouteController extends Controller
 
     public function geometry(Route $route)
     {
+        $this->authorize('view', $route);
+
         $geometry = $route->geometry;
         $coordinates = $geometry['coordinates'] ?? [];
 
@@ -344,17 +354,23 @@ class RouteController extends Controller
             'difficulty' => ['nullable', Rule::in(['easy', 'moderate', 'hard', 'expert'])],
             'estimated_time_min' => 'nullable|integer|min:1',
             'is_public' => 'boolean',
+            'visibility' => ['nullable', Rule::in(['public', 'private', 'group'])],
+            'group_id' => 'nullable|integer|exists:groups,id',
             'features' => 'nullable|array',
             'features.*' => 'string',
             'custom_feature' => 'nullable|string',
         ]);
+
+        $visibility = $this->visibilityFromRequest($request, $route->visibility);
 
         $route->update([
             'name' => $request->name,
             'description' => $request->description,
             'difficulty' => $request->difficulty,
             'estimated_time_min' => $request->estimated_time_min,
-            'is_public' => $request->boolean('is_public', true),
+            'is_public' => $visibility === 'public',
+            'visibility' => $visibility,
+            'group_id' => $request->filled('group_id') ? $request->integer('group_id') : $route->group_id,
         ]);
 
         $this->syncFeatures($route, $request->features ?? []);
@@ -374,6 +390,8 @@ class RouteController extends Controller
 
     public function download(Route $route)
     {
+        $this->authorize('view', $route);
+
         if (! $route->gpx_file_path || ! Storage::disk('local')->exists($route->gpx_file_path)) {
             abort(404);
         }
@@ -383,6 +401,37 @@ class RouteController extends Controller
             "{$route->name}.gpx",
             ['Content-Type' => 'application/octet-stream']
         );
+    }
+
+    private function visibilityFromRequest(Request $request, ?string $current = null): string
+    {
+        $visibility = $request->input('visibility');
+
+        if (! $visibility) {
+            if ($request->has('is_public')) {
+                $visibility = $request->boolean('is_public') ? 'public' : 'private';
+            } elseif ($request->has('is_group_only') && $request->boolean('is_group_only')) {
+                $visibility = 'group';
+            } else {
+                $visibility = $current ?: 'public';
+            }
+        }
+
+        if ($visibility === 'group') {
+            $groupId = $request->filled('group_id') ? $request->integer('group_id') : null;
+            abort_unless($groupId, 422, 'A group is required for group-only routes.');
+
+            $group = Group::find($groupId);
+            abort_unless($group, 422, 'Group not found.');
+            abort_unless(app(GroupPermissionService::class)->canCreateRoute(Auth::user(), $group), 403);
+        }
+
+        return in_array($visibility, ['public', 'private', 'group'], true) ? $visibility : 'public';
+    }
+
+    private function isPublicForVisibility(Request $request): bool
+    {
+        return $this->visibilityFromRequest($request) === 'public';
     }
 
     private function storeGeometry(Route $route, ?array $geometry): void

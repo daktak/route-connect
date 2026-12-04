@@ -28,6 +28,8 @@ class GroupRide extends Model
         'recurrence_series_id',
         'recurrence_rule',
         'recurrence_index',
+        'group_id',
+        'visibility',
     ];
 
     protected $casts = [
@@ -44,6 +46,11 @@ class GroupRide extends Model
     public function route(): BelongsTo
     {
         return $this->belongsTo(Route::class);
+    }
+
+    public function group(): BelongsTo
+    {
+        return $this->belongsTo(Group::class);
     }
 
     public function organizer(): BelongsTo
@@ -139,6 +146,11 @@ class GroupRide extends Model
         return $this->hasMany(RideComment::class, 'ride_id')->whereNull('parent_id')->with('replies')->latest();
     }
 
+    public function invitations(): HasMany
+    {
+        return $this->hasMany(RideInvitation::class);
+    }
+
     public function isAttendee(?int $userId): bool
     {
         if (! $userId) {
@@ -150,6 +162,41 @@ class GroupRide extends Model
             ->where('ride_version', $this->version)
             ->where('status', 'confirmed')
             ->exists();
+    }
+
+    public function isInvited(?int $userId): bool
+    {
+        if (! $userId) {
+            return false;
+        }
+
+        return $this->invitations()->where('user_id', $userId)->exists();
+    }
+
+    public function isOpen(): bool
+    {
+        return ($this->visibility ?: 'open') === 'open';
+    }
+
+    public function isGroupOnly(): bool
+    {
+        return ($this->visibility ?: 'open') === 'group';
+    }
+
+    public function isInviteOnly(): bool
+    {
+        return ($this->visibility ?: 'open') === 'invite_only';
+    }
+
+    public function isOpenEvent(): bool
+    {
+        if (! $this->isOpen()) {
+            return false;
+        }
+
+        $route = $this->route;
+
+        return ! $route || $route->isOpenEvent();
     }
 
     public function getAttendeesCountAttribute(): int
@@ -255,6 +302,32 @@ class GroupRide extends Model
             ->where('user_id', $userId)
             ->where('ride_version', $this->version)
             ->first();
+    }
+
+    public function scopeVisibleTo($query, ?User $user = null)
+    {
+        return $query->where(function ($q) use ($user) {
+            $q->where('visibility', 'open');
+
+            if ($user) {
+                $q->orWhere('organizer_id', $user->id);
+
+                $q->orWhere(function ($q) use ($user) {
+                    $q->where('visibility', 'group')
+                        ->whereNotNull('group_id')
+                        ->whereHas('group.members', fn ($m) => $m->where('user_id', $user->id));
+                });
+
+                $q->orWhere(function ($q) use ($user) {
+                    $q->where('visibility', 'invite_only')
+                        ->whereHas('invitations', fn ($i) => $i->where('user_id', $user->id));
+                });
+
+                if ($user->isAdmin()) {
+                    $q->orWhereRaw('1 = 1');
+                }
+            }
+        });
     }
 
     public function scopeUpcoming($query)

@@ -5,11 +5,16 @@ namespace App\Http\Controllers;
 use App\Events\RideCancelled;
 use App\Events\RideChanged;
 use App\Events\RideCreated;
+use App\Models\Group;
 use App\Models\GroupRide;
 use App\Models\GroupRideRouteOption;
 use App\Models\RideAttendee;
+use App\Models\RideInvitation;
 use App\Models\Route;
+use App\Models\User;
+use App\Notifications\RideInvited;
 use App\Services\AirQualityService;
+use App\Services\GroupPermissionService;
 use App\Services\RecurrenceService;
 use App\Services\TimezoneService;
 use App\Services\WeatherService;
@@ -35,7 +40,7 @@ class RideController extends Controller
                 ->selectRaw('ST_Y(ST_StartPoint(geometry)) as start_lat, ST_X(ST_StartPoint(geometry)) as start_lng'),
             'organizer',
             'attendees.user',
-        ])->withCount(['attendees', 'routeOptions']);
+        ])->withCount(['attendees', 'routeOptions'])->visibleTo(Auth::user());
 
         if ($status === 'upcoming') {
             $query->upcoming();
@@ -85,7 +90,7 @@ class RideController extends Controller
     {
         $preselectedRouteId = $request->query('route');
 
-        $routes = Route::public()
+        $routes = Route::visibleTo(Auth::user())
             ->orderBy('name')
             ->get(['id', 'name', 'distance_km', 'elevation_gain_m', 'difficulty', 'gpx_data']);
 
@@ -101,7 +106,14 @@ class RideController extends Controller
             $preselectedRouteId ? [$preselectedRouteId] : []
         ));
 
-        return view('rides.create', compact('routes', 'selectedRouteIds'));
+        $groups = collect();
+        if (config('groups.enabled', true)) {
+            $groups = Auth::user()->groups()->get()->filter(
+                fn ($group) => app(GroupPermissionService::class)->canCreateRide(Auth::user(), $group)
+            )->values();
+        }
+
+        return view('rides.create', compact('routes', 'selectedRouteIds', 'groups'));
     }
 
     public function store(Request $request)
@@ -116,6 +128,10 @@ class RideController extends Controller
             'meeting_point_lng' => 'nullable|numeric|between:-180,180',
             'max_participants' => 'nullable|integer|min:2',
             'description' => 'nullable|string',
+            'group_id' => 'nullable|integer|exists:groups,id',
+            'visibility' => ['nullable', Rule::in(['open', 'group', 'invite_only'])],
+            'invited_user_ids' => 'nullable|array',
+            'invited_user_ids.*' => 'integer|exists:users,id',
             'recurrence' => 'nullable|array',
             'recurrence.freq' => 'nullable|in:daily,weekly,fortnightly,monthly',
             'recurrence.until' => 'nullable|date|after:ride_date|before:+3 months',
@@ -131,6 +147,44 @@ class RideController extends Controller
         ]);
 
         $routeIds = array_values(array_unique(array_map('intval', $request->route_ids)));
+
+        foreach ($routeIds as $routeId) {
+            $route = Route::findOrFail($routeId);
+            abort_unless(app(GroupPermissionService::class)->canViewRoute(Auth::user(), $route), 403, 'Route not visible.');
+        }
+
+        $groupId = $request->filled('group_id') ? $request->integer('group_id') : null;
+        abort_unless(! $groupId || config('groups.enabled', true), 422, 'Groups are disabled.');
+        $visibility = $request->input('visibility', 'open');
+        if (! in_array($visibility, ['open', 'group', 'invite_only'], true)) {
+            $visibility = 'open';
+        }
+
+        $group = $groupId ? Group::findOrFail($groupId) : null;
+        $groupPermissions = app(GroupPermissionService::class);
+
+        if ($group && config('groups.enabled', true)) {
+            abort_unless($group->isMember(Auth::user()) || $group->isAdmin(Auth::user()) || Auth::user()->isAdmin(), 403, 'Not a group member.');
+            abort_unless($groupPermissions->canCreateRide(Auth::user(), $group), 403, 'Ride creation is not allowed in this group.');
+        }
+
+        if ($visibility === 'group') {
+            abort_unless($group && config('groups.enabled', true), 422, 'A group is required for group-only rides.');
+            abort_unless($groupPermissions->canCreateRide(Auth::user(), $group), 403, 'Ride creation is not allowed in this group.');
+        }
+
+        if ($visibility === 'invite_only' && $group) {
+            abort_unless($groupPermissions->canCreateRide(Auth::user(), $group), 403, 'Ride creation is not allowed in this group.');
+        }
+
+        if ($visibility === 'invite_only' && ! $group) {
+            $isMemberOfAnyGroup = Auth::user()->groups()->exists();
+            abort_unless($isMemberOfAnyGroup || config('rides.allow_nonmember_invite_only', false) || Auth::user()->isAdmin(), 403, 'Invite-only rides are not allowed.');
+        }
+
+        if ($visibility !== 'group' && $group) {
+            abort_unless($groupPermissions->canCreateRide(Auth::user(), $group), 403, 'Ride creation is not allowed in this group.');
+        }
 
         $rideDateTime = $this->rideDateTime($request, $routeIds);
 
@@ -163,6 +217,8 @@ class RideController extends Controller
             'version' => 1,
             'recurrence_rule' => $recurrenceRule,
             'recurrence_index' => 0,
+            'group_id' => $group?->id,
+            'visibility' => $visibility,
         ]);
 
         foreach ($routeIds as $index => $routeId) {
@@ -181,6 +237,9 @@ class RideController extends Controller
         ]);
 
         $this->syncMeetingPoints($root, $request->input('meeting_points', []));
+
+        $invitedUserIds = array_values(array_unique(array_map('intval', $request->input('invited_user_ids', []))));
+        $this->syncRideInvitations($root, $invitedUserIds, Auth::id());
 
         event(new RideCreated($root, Auth::user()));
 
@@ -206,6 +265,8 @@ class RideController extends Controller
                     'version' => 1,
                     'recurrence_series_id' => $root->id,
                     'recurrence_index' => $i + 1,
+                    'group_id' => $group?->id,
+                    'visibility' => $visibility,
                 ]);
                 foreach ($routeIds as $index => $routeId) {
                     GroupRideRouteOption::create([
@@ -223,6 +284,8 @@ class RideController extends Controller
 
                 $this->syncMeetingPoints($occ, $request->input('meeting_points', []));
 
+                $this->syncRideInvitations($occ, $invitedUserIds, Auth::id());
+
                 event(new RideCreated($occ, Auth::user()));
             }
         }
@@ -233,6 +296,8 @@ class RideController extends Controller
 
     public function show(GroupRide $ride)
     {
+        $this->authorize('view', $ride);
+
         $ride->load([
             'route.features',
             'organizer',
@@ -264,7 +329,7 @@ class RideController extends Controller
     {
         $this->authorize('update', $ride);
 
-        $routes = Route::public()->orderBy('name')->get(['id', 'name', 'distance_km', 'elevation_gain_m', 'difficulty', 'gpx_data']);
+        $routes = Route::visibleTo(Auth::user())->orderBy('name')->get(['id', 'name', 'distance_km', 'elevation_gain_m', 'difficulty', 'gpx_data']);
 
         $routes->each(function ($route) {
             $coordinates = $route->geometry['coordinates'] ?? [];
@@ -304,6 +369,44 @@ class RideController extends Controller
         ]);
 
         $routeIds = array_values(array_unique(array_map('intval', $request->route_ids)));
+
+        foreach ($routeIds as $routeId) {
+            $route = Route::findOrFail($routeId);
+            abort_unless(app(GroupPermissionService::class)->canViewRoute(Auth::user(), $route), 403, 'Route not visible.');
+        }
+
+        $groupId = $request->filled('group_id') ? $request->integer('group_id') : null;
+        abort_unless(! $groupId || config('groups.enabled', true), 422, 'Groups are disabled.');
+        $visibility = $request->input('visibility', 'open');
+        if (! in_array($visibility, ['open', 'group', 'invite_only'], true)) {
+            $visibility = 'open';
+        }
+
+        $group = $groupId ? Group::findOrFail($groupId) : null;
+        $groupPermissions = app(GroupPermissionService::class);
+
+        if ($group && config('groups.enabled', true)) {
+            abort_unless($group->isMember(Auth::user()) || $group->isAdmin(Auth::user()) || Auth::user()->isAdmin(), 403, 'Not a group member.');
+            abort_unless($groupPermissions->canCreateRide(Auth::user(), $group), 403, 'Ride creation is not allowed in this group.');
+        }
+
+        if ($visibility === 'group') {
+            abort_unless($group && config('groups.enabled', true), 422, 'A group is required for group-only rides.');
+            abort_unless($groupPermissions->canCreateRide(Auth::user(), $group), 403, 'Ride creation is not allowed in this group.');
+        }
+
+        if ($visibility === 'invite_only' && $group) {
+            abort_unless($groupPermissions->canCreateRide(Auth::user(), $group), 403, 'Ride creation is not allowed in this group.');
+        }
+
+        if ($visibility === 'invite_only' && ! $group) {
+            $isMemberOfAnyGroup = Auth::user()->groups()->exists();
+            abort_unless($isMemberOfAnyGroup || config('rides.allow_nonmember_invite_only', false) || Auth::user()->isAdmin(), 403, 'Invite-only rides are not allowed.');
+        }
+
+        if ($visibility !== 'group' && $group) {
+            abort_unless($groupPermissions->canCreateRide(Auth::user(), $group), 403, 'Ride creation is not allowed in this group.');
+        }
 
         $rideDateTime = $this->rideDateTime($request, $routeIds);
         $rideDate = $rideDateTime['ride_date'];
@@ -452,6 +555,24 @@ class RideController extends Controller
 
         return redirect()->route('rides.index')
             ->with('success', 'Ride cancelled!');
+    }
+
+    private function syncRideInvitations(GroupRide $ride, array $invitedUserIds, ?int $invitedBy): void
+    {
+        foreach ($invitedUserIds as $userId) {
+            if ($userId === $invitedBy) {
+                continue;
+            }
+
+            $invitation = RideInvitation::firstOrCreate(
+                ['group_ride_id' => $ride->id, 'user_id' => $userId],
+                ['invited_by' => $invitedBy, 'token' => RideInvitation::generateToken()]
+            );
+
+            if ($invitation->wasRecentlyCreated) {
+                User::find($userId)?->notify(new RideInvited($ride, $invitation));
+            }
+        }
     }
 
     /**

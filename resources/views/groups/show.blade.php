@@ -1,0 +1,63 @@
+<x-app-layout>
+    <x-slot name="header">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+            <div>
+                <h1 class="text-3xl font-bold text-gray-900 dark:text-gray-100">{{ $group->name }}</h1>
+                <p class="text-gray-600 dark:text-gray-400 mt-1">{{ $group->description }}</p>
+            </div>
+            <div class="flex gap-2">
+                @if($isAdmin)
+                    <a href="{{ route('groups.members.index', $group) }}" class="px-4 py-2 border border-gray-300 rounded-lg">Members</a>
+                    <a href="{{ route('groups.edit', $group) }}" class="px-4 py-2 border border-gray-300 rounded-lg">Edit</a>
+                @endif
+            </div>
+        </div>
+    </x-slot>
+
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
+        <section class="bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-gray-100 dark:border-gray-800 p-6">
+            <h2 class="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-3">Permissions</h2>
+            <p class="text-sm text-gray-600 dark:text-gray-400">Route comments: {{ $group->hasPermission('allow_route_comments') ? 'Allowed' : 'Not allowed' }}</p>
+            <p class="text-sm text-gray-600 dark:text-gray-400">Route ratings: {{ $group->hasPermission('allow_route_ratings') ? 'Allowed' : 'Not allowed' }}</p>
+            <p class="text-sm text-gray-600 dark:text-gray-400">Group ride creation: {{ $group->hasPermission('allow_group_ride_creation') ? 'Allowed' : 'Not allowed' }}</p>
+            <p class="text-sm text-gray-600 dark:text-gray-400">Group route creation: {{ $group->hasPermission('allow_group_route_creation') ? 'Allowed' : 'Not allowed' }}</p>
+            @if($isAdmin)
+                <p class="text-sm text-gray-600 dark:text-gray-400 mt-2">Matrix room: {{ $group->matrix_room_id ?: 'Not configured' }}</p>
+                <p class="text-sm text-gray-600 dark:text-gray-400">Matrix notifications: {{ $group->matrixNotificationsMode() }}</p>
+            @endif
+        </section>
+
+        @if($isMember)
+            <section class="bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-gray-100 dark:border-gray-800 p-6">
+                <h2 class="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-3">Members</h2>
+                <ul class="space-y-2">
+                    @foreach($group->members as $member)
+                        <li class="text-sm text-gray-700 dark:text-gray-300">{{ $member->user?->name }} <span class="text-gray-400">{{ $member->role?->slug }}</span></li>
+                    @endforeach
+                </ul>
+            </section>
+        @endif
+
+        <section>
+            <h2 class="text-xl font-semibold text-gray-900 dark:text-gray-100 mb-4">Routes</h2>
+            <ul class="space-y-2">
+                @forelse($routes as $route)
+                    <li><a href="{{ route('routes.show', $route) }}" class="text-primary">{{ $route->name }}</a></li>
+                @empty
+                    <li class="text-gray-500">No visible routes.</li>
+                @endforelse
+            </ul>
+        </section>
+
+        <section>
+            <h2 class="text-xl font-semibold text-gray-900 dark:text-gray-100 mb-4">Rides</h2>
+            <ul class="space-y-2">
+                @forelse($rides as $ride)
+                    <li><a href="{{ route('rides.show', $ride) }}" class="text-primary">{{ $ride->title ?: 'Ride' }}</a></li>
+                @empty
+                    <li class="text-gray-500">No visible rides.</li>
+                @endforelse
+            </ul>
+        </section>
+    </div>
+</x-app-layout>

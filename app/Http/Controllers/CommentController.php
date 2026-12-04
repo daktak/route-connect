@@ -12,10 +12,18 @@ class CommentController extends Controller
 {
     public function store(Request $request, Route $route)
     {
+        $this->authorize('view', $route);
+        $this->authorize('comment', $route);
+
         $request->validate([
             'content' => 'required|string|max:5000',
             'parent_id' => 'nullable|exists:route_comments,id',
         ]);
+
+        if ($request->filled('parent_id')) {
+            $parent = RouteComment::find($request->parent_id);
+            abort_unless($parent && $parent->route_id === $route->id, 422, 'Invalid parent comment.');
+        }
 
         $comment = RouteComment::create([
             'route_id' => $route->id,

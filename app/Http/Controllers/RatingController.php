@@ -11,6 +11,9 @@ class RatingController extends Controller
 {
     public function store(Request $request, Route $route)
     {
+        $this->authorize('view', $route);
+        $this->authorize('rate', $route);
+
         $request->validate([
             'rating' => 'required|integer|between:1,5',
         ]);
@@ -19,8 +22,6 @@ class RatingController extends Controller
             ['route_id' => $route->id, 'user_id' => Auth::id()],
             ['rating' => $request->rating]
         );
-
-        // Refresh materialized view is handled by trigger
 
         return response()->json([
             'success' => true,

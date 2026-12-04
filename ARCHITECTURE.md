@@ -79,9 +79,32 @@ Cycling Routes Web Application - A Laravel 13 application for submitting, discov
 - id, route_id, organizer_id, title, description, ride_date
 - meeting_point_lat/lng/name, max_participants, status, version
 - timestamps
+- group_id nullable, visibility `open`/`group`/`invite_only`
 
 **ride_attendees** - Users attending rides (cleared on version change)
 - id, group_ride_id, user_id, ride_version, status, note, joined_at
+
+**ride_invitations** - Invite-only ride invitations
+- id, group_ride_id, user_id, invited_by, token, accepted_at, declined_at, timestamps
+
+**groups** - User groups/clubs
+- id, name, slug, description, created_by, matrix_room_id, matrix_notifications_mode, timestamps
+
+**group_members** - Membership + role
+- id, group_id, user_id, role_id, joined_at, timestamps; unique(group_id,user_id); multiple groups per user
+
+**group_invitations** - Existing-user group invitations
+- id, group_id, user_id, role_id, invited_by, token, expires_at, accepted_at, declined_at, timestamps
+
+**roles** / **permissions** / **role_permissions** / **user_roles** / **group_permissions** - RBAC
+- app roles `app_admin`, `user`; group roles `member`, `admin`
+- group permissions `allow_route_comments`, `allow_route_ratings`, `allow_group_ride_creation`, `allow_group_route_creation`
+
+Route visibility:
+- `routes.visibility` `public`/`private`/`group`; `is_public` kept synchronized; `routes.group_id` nullable
+
+Ride visibility:
+- `group_rides.visibility` `open`/`group`/`invite_only`; `group_rides.group_id` nullable
 
 ### Indexes
 - GIST index on routes.geometry for spatial queries
@@ -118,9 +141,13 @@ Ride Created (v1) → Users Join (stored with v1)
 - Filterable in route list
 
 ### 4. Authorization Policies
-- RoutePolicy: owner can edit/delete, all can view public routes
-- RidePolicy: organizer can edit/cancel, attendees can leave
-- CommentPolicy: author can edit/delete own comments
+- RoutePolicy: owner/group admin can edit/delete; view enforces public/private/group; comments/ratings check group toggles; app admin can manage
+- RidePolicy: organizer/group admin can edit/delete; view enforces open/group/invite-only; join enforces visibility; app admin can manage
+- CommentPolicy / RideCommentPolicy: author/app admin/group admin rules; group admins can manage group comments no matter toggles
+- GroupPolicy / GroupMemberPolicy / GroupInvitationPolicy / RideInvitationPolicy
+- `GroupPermissionService` centralizes group membership, role, permission, and visibility checks
+- `GROUPS_ENABLED`, `ANYONE_CAN_CREATE_GROUPS`, `ALLOW_NONMEMBER_INVITE_ONLY_RIDES`
+- `matrix_notifications_mode` `group` / `group_and_open`
 
 ### 5. Card Map Thumbnails in Hidden Containers
 - The routes index renders a Leaflet map per route card; both the card grid and list are `x-cloak`/`x-show` toggled on the shared `viewMode` store
@@ -205,6 +232,10 @@ Ride Created (v1) → Users Join (stored with v1)
 | RideCancelled | Ride deleted ("Cancel Ride") | Notify confirmed current-version attendees (excluding organizer) before the ride is removed |
 | NewComment / CommentReply | Comment posted | Notify route owner / parent commenter |
 | RideReminder | Scheduled (hourly) | Notify attendees within `RIDE_REMINDER_HOURS` before a ride |
+| GroupInvitationSent | Group admin invites existing user | Notify invited user |
+| RideInvited | Organizer/group admin invites user | Notify invited user |
+
+Global Discord/Matrix broadcasts are sent only for open/public events. In-app targeted notifications remain. Groups can configure `matrix_room_id` + `matrix_notifications_mode=group|group_and_open`.
 
 Notifications are delivered in-app and processed through the database queue (`QUEUE_CONNECTION=database`). GPX parsing is performed synchronously by the `GpxParser` service.
 

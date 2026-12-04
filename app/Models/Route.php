@@ -24,6 +24,8 @@ class Route extends Model
         'difficulty',
         'is_public',
         'gpx_file_path',
+        'group_id',
+        'visibility',
     ];
 
     protected $casts = [
@@ -58,6 +60,11 @@ class Route extends Model
         return $this->hasMany(RouteComment::class)->whereNull('parent_id')->with('replies')->latest();
     }
 
+    public function group(): BelongsTo
+    {
+        return $this->belongsTo(Group::class);
+    }
+
     public function groupRides(): HasMany
     {
         return $this->hasMany(GroupRide::class)->latest('ride_date');
@@ -83,7 +90,56 @@ class Route extends Model
 
     public function scopePublic($query)
     {
-        return $query->where('is_public', true);
+        return $query->where('is_public', true)->where('visibility', 'public');
+    }
+
+    public function scopeVisibleTo($query, ?User $user = null)
+    {
+        return $query->where(function ($q) use ($user) {
+            $q->where(fn ($q) => $q->where('visibility', 'public')->where('is_public', true));
+
+            if ($user) {
+                $q->orWhere('routes.user_id', $user->id);
+
+                $q->orWhere(function ($q) use ($user) {
+                    $q->where('routes.visibility', 'group')
+                        ->whereNotNull('routes.group_id')
+                        ->whereHas('group.members', fn ($m) => $m->where('user_id', $user->id));
+                });
+
+                if ($user->isAdmin()) {
+                    $q->orWhereRaw('1 = 1');
+                }
+            }
+        });
+    }
+
+    public function isPublic(): bool
+    {
+        return ($this->visibility ?: ($this->is_public ? 'public' : 'private')) === 'public' && (bool) $this->is_public;
+    }
+
+    public function isGroupOnly(): bool
+    {
+        return ($this->visibility ?: 'public') === 'group';
+    }
+
+    public function isOpenEvent(): bool
+    {
+        if ($this->isGroupOnly()) {
+            return false;
+        }
+
+        if ($this->visibility) {
+            return $this->visibility === 'public' && (bool) $this->is_public;
+        }
+
+        return $this->is_public !== false;
+    }
+
+    public function groupOnlyGroup(): ?Group
+    {
+        return $this->isGroupOnly() ? $this->group : null;
     }
 
     public function scopeByDifficulty($query, $difficulty)

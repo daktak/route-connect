@@ -19,8 +19,8 @@ class NotifyRideChanged
             $attendee->user?->notify(new RideChangedNotification($ride, $event->message));
         }
 
-        $this->sendToDiscord(
-            "{$event->actor->name} updated ride {$this->link($this->rideName($ride), route('rides.show', $ride))} — the route or date changed; attendees must reconfirm."
-        );
+        if ($ride->isOpenEvent()) {
+            $this->sendToGlobal("{$event->actor->name} updated ride {$this->link($this->rideName($ride), route('rides.show', $ride))} — the route or date changed; attendees must reconfirm.");
+        }
     }
 }

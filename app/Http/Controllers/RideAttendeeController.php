@@ -14,6 +14,8 @@ class RideAttendeeController extends Controller
 {
     public function join(Request $request, GroupRide $ride)
     {
+        $this->authorize('join', $ride);
+
         $request->validate([
             'start_meeting_point_id' => 'nullable|integer',
         ]);

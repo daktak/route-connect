@@ -11,11 +11,14 @@ A Laravel web application for cyclists to share routes, discover rides, and coor
 - **Feature Marking** - Tag routes with predefined features (gravel, steep, technical, scenic, road, bike path, water, cafe, shop, MTB) plus free-form custom features.
 - **Surface Analysis** - Compute paved/gravel percentages from OpenStreetMap data via Valhalla (on upload and with the `routes:analyze-surface` command).
 - **Social Features** - Rate routes (1-5 stars, averaged via a materialized view) and threaded comments.
-- **Group Ride Coordination** - Create rides, join/leave, automatic attendee clearing when route/date changes, and multi-route voting.
+- **User Groups / RBAC** - Reusable groups with `member`/`admin` roles, multiple memberships, admin-managed invitations, and per-group permissions for route comments, route ratings, group ride creation, and group route creation. Site-wide `GROUPS_ENABLED`, `ANYONE_CAN_CREATE_GROUPS`, and `ALLOW_NONMEMBER_INVITE_ONLY_RIDES`.
+- **Route Visibility** - Routes can be `public`, `private`, or `group`-only.
+- **Ride Visibility** - Rides can be `open`, `group`-only, or `invite_only`.
+- **Group Ride Coordination** - Create rides, join/leave, automatic attendee clearing when route/date changes, multi-route voting, and ride invitations.
 - **Group Ride Discovery** - Group Rides is the default landing page; filter by status (upcoming/past/all) and date range, defaulting to upcoming rides.
 - **Meeting Point Picker** - Click the map to set a ride meeting point, with reverse-geocoded place names.
 - **Weather & Air Quality** - Open-Meteo forecasts for upcoming rides.
-- **In-App Notifications** - Ride changes, cancellations, joins, reminders, comments and replies (database channel).
+- **Notifications** - In-app ride changes, cancellations, joins, reminders, comments, replies, group invitations, and ride invitations (database channel). Global Discord/Matrix broadcasts are for open/public events; groups can configure a Matrix room with `group` or `group_and_open`.
 - **Admin User Management** - Users listed in `ADMIN_EMAILS` can view, edit, and delete other users.
 
 > **Notifications:** the profile form stores `email_notifications` and `telegram_chat_id` preferences, but only the in-app `database` channel is delivered today. Email/Telegram delivery is not yet implemented.
@@ -27,7 +30,7 @@ A Laravel web application for cyclists to share routes, discover rides, and coor
 - **Frontend**: Blade templates + Alpine.js 3, built with Vite 5 / Tailwind CSS 3
 - **Maps**: Leaflet.js + OpenStreetMap tiles
 - **Charts**: Chart.js for elevation profiles
-- **Queue**: `database` driver is configured; notifications currently send **synchronously**, so a queue worker is optional
+- **Queue**: `database` driver is configured; Discord/Matrix and in-app notifications are queued, so `php artisan queue:work` is required for external delivery
 - **Auth**: Laravel Breeze (blade stack)
 
 ## Requirements
@@ -290,6 +293,9 @@ controller — **not** database columns.
 | `APP_DEFAULT_TIMEZONE` | Fallback ride timezone (legacy rides, unresolved coords) | `Australia/Melbourne` |
 | `ASSET_URL` / `APP_FORCE_ROOT_URL` | Sub-path hosting for `asset()`/`@vite` | empty / `false` |
 | `ADMIN_EMAILS` | Comma-separated admin emails | empty |
+| `GROUPS_ENABLED` | Enable user groups | `true` |
+| `ANYONE_CAN_CREATE_GROUPS` | Allow authenticated users to create groups; when false only site admins can and must assign first group admin | `true` |
+| `ALLOW_NONMEMBER_INVITE_ONLY_RIDES` | Allow non-members to create ungrouped invite-only rides | `false` |
 | `DB_CONNECTION` | Database driver | `pgsql` |
 | `DB_HOST` | Database host | `127.0.0.1` |
 | `DB_PORT` | Database port | `5432` |

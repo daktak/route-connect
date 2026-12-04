@@ -3,10 +3,12 @@
 namespace App\Models;
 
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
+use App\Services\GroupPermissionService;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
@@ -31,7 +33,66 @@ class User extends Authenticatable
 
     public function isAdmin(): bool
     {
-        return in_array(strtolower($this->email), config('admin.emails', []), true);
+        if (in_array(strtolower($this->email), config('admin.emails', []), true)) {
+            return true;
+        }
+
+        return $this->roles()->where('roles.slug', 'app_admin')->exists();
+    }
+
+    public function isAppAdmin(): bool
+    {
+        return $this->isAdmin();
+    }
+
+    public function roles(): BelongsToMany
+    {
+        return $this->belongsToMany(Role::class, 'user_roles');
+    }
+
+    public function hasRole(string $slug): bool
+    {
+        return $this->roles()->where('roles.slug', $slug)->exists();
+    }
+
+    public function groups(): BelongsToMany
+    {
+        return $this->belongsToMany(Group::class, 'group_members')->withPivot(['role_id', 'joined_at'])->withTimestamps();
+    }
+
+    public function groupMemberships(): HasMany
+    {
+        return $this->hasMany(GroupMember::class);
+    }
+
+    public function adminGroups(): BelongsToMany
+    {
+        return $this->groups()->whereHas('members', fn ($q) => $q->where('user_id', $this->id)->whereHas('role', fn ($r) => $r->where('slug', 'admin')));
+    }
+
+    public function groupInvitations(): HasMany
+    {
+        return $this->hasMany(GroupInvitation::class);
+    }
+
+    public function rideInvitations(): HasMany
+    {
+        return $this->hasMany(RideInvitation::class);
+    }
+
+    public function isGroupMember(Group $group): bool
+    {
+        return $group->isMember($this);
+    }
+
+    public function isGroupAdmin(Group $group): bool
+    {
+        return $group->isAdmin($this);
+    }
+
+    public function hasGroupPermission(Group $group, string $permission): bool
+    {
+        return app(GroupPermissionService::class)->canInGroup($this, $group, $permission);
     }
 
     public function routes(): HasMany

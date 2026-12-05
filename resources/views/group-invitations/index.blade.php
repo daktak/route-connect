@@ -8,16 +8,7 @@
             @forelse($invitations as $invitation)
                 <li class="bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-gray-100 dark:border-gray-800 p-4 flex justify-between gap-4">
                     <span>{{ $invitation->group?->name }}</span>
-                    <span class="space-x-2">
-                        <form method="POST" action="{{ route('group-invitations.accept', $invitation) }}" class="inline">
-                            @csrf
-                            <button class="text-primary">Accept</button>
-                        </form>
-                        <form method="POST" action="{{ route('group-invitations.decline', $invitation) }}" class="inline">
-                            @csrf
-                            <button class="text-red-600">Decline</button>
-                        </form>
-                    </span>
+                    <span>{{ $invitation->user?->name }}</span>
                 </li>
             @empty
                 <li class="text-gray-500">No pending invitations.</li>

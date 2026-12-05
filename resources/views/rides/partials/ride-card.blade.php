@@ -9,6 +9,16 @@
                         <span class="text-primary">• {{ $ride->route_options_count }} route options</span>
                     @endif
                 </p>
+                @if($ride->group)
+                    <p class="text-sm text-gray-500 mt-1">
+                        Group:
+                        @if(config('groups.enabled', true))
+                            <a href="{{ route('groups.show', $ride->group) }}" class="text-primary hover:underline">{{ $ride->group->name }}</a>
+                        @else
+                            {{ $ride->group->name }}
+                        @endif
+                    </p>
+                @endif
             </div>
             <span class="ride-status {{ $ride->status }} flex-shrink-0">{{ ucfirst($ride->status) }}</span>
         </div>

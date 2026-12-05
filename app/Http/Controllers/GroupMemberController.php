@@ -72,6 +72,21 @@ class GroupMemberController extends Controller
         return back()->with('success', 'Member removed.');
     }
 
+    public function leave(Group $group)
+    {
+        $this->authorize('leave', $group);
+
+        $member = $group->members()->where('user_id', auth()->id())->firstOrFail();
+
+        if ($member->isAdmin() && $this->isLastAdmin($group, $member->id)) {
+            return back()->withErrors(['member' => 'Cannot leave as the last group admin.']);
+        }
+
+        $member->delete();
+
+        return redirect()->route('groups.index')->with('success', 'Left group.');
+    }
+
     private function isLastAdmin(Group $group, int $memberId): bool
     {
         return $group->admins()->whereKey($memberId)->exists()

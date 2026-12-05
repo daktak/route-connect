@@ -9,6 +9,16 @@
                         • {{ $ride->meeting_point_name }}
                     @endif
                 </p>
+                @if($ride->group)
+                    <p class="text-sm text-gray-600 dark:text-gray-400 mt-1">
+                        Group:
+                        @if(config('groups.enabled', true))
+                            <a href="{{ route('groups.show', $ride->group) }}" class="text-primary hover:underline">{{ $ride->group->name }}</a>
+                        @else
+                            {{ $ride->group->name }}
+                        @endif
+                    </p>
+                @endif
             </div>
             <div class="flex items-center gap-2">
                 <span class="ride-status {{ $ride->status }}">{{ ucfirst($ride->status) }}</span>
@@ -44,6 +54,18 @@
                 <div class="bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-gray-100 dark:border-gray-800 p-6">
                     <h3 class="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-4">Ride Details</h3>
                     <dl class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        @if($ride->group)
+                            <div>
+                                <dt class="text-sm text-gray-500">Group</dt>
+                                <dd class="font-medium text-gray-900 dark:text-gray-100">
+                                    @if(config('groups.enabled', true))
+                                        <a href="{{ route('groups.show', $ride->group) }}" class="text-primary hover:underline">{{ $ride->group->name }}</a>
+                                    @else
+                                        {{ $ride->group->name }}
+                                    @endif
+                                </dd>
+                            </div>
+                        @endif
                         <div>
                             <dt class="text-sm text-gray-500">Date & Time</dt>
                             <dd class="font-medium text-gray-900 dark:text-gray-100">{{ $ride->ride_date->timezone($ride->timezoneName())->format('l, F j, Y \a\t g:i A') }} <span class="text-gray-400" title="Ride timezone">{{ $ride->timezoneName() }}</span></dd>

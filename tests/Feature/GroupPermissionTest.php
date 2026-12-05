@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Group;
+use App\Models\GroupInvitation;
 use App\Models\GroupMember;
 use App\Models\GroupPermission;
 use App\Models\GroupRide;
@@ -128,6 +129,152 @@ class GroupPermissionTest extends TestCase
             ->get(route('groups.show', $group))
             ->assertOk()
             ->assertDontSee('!room:example.com');
+    }
+
+    public function test_ride_pages_indicate_group(): void
+    {
+        $admin = User::factory()->create();
+        $group = $this->makeGroup($admin, 'Cycling Club');
+        $route = Route::create(['user_id' => $admin->id, 'name' => 'Route']);
+        $ride = $this->makeRide($admin, $route, 'open', $group->id);
+
+        $this->actingAs($admin)
+            ->get(route('rides.index'))
+            ->assertOk()
+            ->assertSee('Cycling Club');
+
+        $this->actingAs($admin)
+            ->get(route('rides.show', $ride))
+            ->assertOk()
+            ->assertSee('Cycling Club');
+    }
+
+    public function test_non_member_cannot_see_group_content_or_add_self(): void
+    {
+        $admin = User::factory()->create();
+        $outsider = User::factory()->create();
+        $group = $this->makeGroup($admin, 'Members Only');
+
+        $route = Route::create([
+            'user_id' => $admin->id,
+            'name' => 'Member Route',
+            'is_public' => true,
+            'visibility' => 'public',
+            'group_id' => $group->id,
+        ]);
+        $routeForRide = Route::create(['user_id' => $admin->id, 'name' => 'Ride Route']);
+        $ride = $this->makeRide($admin, $routeForRide, 'open', $group->id);
+
+        $this->actingAs($outsider)->get(route('routes.show', $route))->assertForbidden();
+        $this->actingAs($outsider)->get(route('rides.show', $ride))->assertForbidden();
+        $this->actingAs($outsider)->get(route('groups.show', $group))->assertForbidden();
+        $this->actingAs($outsider)
+            ->post(route('groups.members.store', $group), ['user_id' => $outsider->id, 'role' => 'admin'])
+            ->assertForbidden();
+
+        $this->assertFalse($group->isMember($outsider->fresh()));
+        $this->assertDatabaseMissing('group_members', [
+            'group_id' => $group->id,
+            'user_id' => $outsider->id,
+        ]);
+    }
+
+    public function test_user_can_leave_group_and_cannot_leave_as_last_admin(): void
+    {
+        $admin = User::factory()->create();
+        $member = User::factory()->create();
+        $group = $this->makeGroup($admin, 'Leave Group');
+        $this->addMember($group, $member, 'member');
+
+        $this->actingAs($member)->delete(route('groups.leave', $group))->assertRedirect(route('groups.index'));
+        $this->assertFalse($group->isMember($member->fresh()));
+
+        $this->actingAs($admin)->delete(route('groups.leave', $group))->assertSessionHasErrors(['member']);
+        $this->assertTrue($group->isMember($admin->fresh()));
+
+        $this->actingAs($member)->delete(route('groups.leave', $group))->assertForbidden();
+    }
+
+    public function test_pending_invitation_is_accessible_without_notification(): void
+    {
+        $admin = User::factory()->create();
+        $invited = User::factory()->create();
+        $group = $this->makeGroup($admin, 'Invitations');
+
+        GroupInvitation::create([
+            'group_id' => $group->id,
+            'user_id' => $invited->id,
+            'role_id' => Role::where('slug', 'member')->value('id'),
+            'invited_by' => $admin->id,
+            'token' => GroupInvitation::generateToken(),
+        ]);
+
+        $this->actingAs($invited)
+            ->get(route('group-invitations.my'))
+            ->assertOk()
+            ->assertSee($group->name)
+            ->assertSee('Accept');
+    }
+
+    public function test_group_invitation_accept_get_shows_form_and_post_accepts(): void
+    {
+        $admin = User::factory()->create();
+        $invited = User::factory()->create();
+        $group = $this->makeGroup($admin, 'Invitations');
+
+        $invitation = GroupInvitation::create([
+            'group_id' => $group->id,
+            'user_id' => $invited->id,
+            'role_id' => Role::where('slug', 'member')->value('id'),
+            'invited_by' => $admin->id,
+            'token' => GroupInvitation::generateToken(),
+        ]);
+
+        $this->actingAs($invited)
+            ->get(route('group-invitations.accept.show', $invitation))
+            ->assertOk()
+            ->assertSee($group->name)
+            ->assertSee('Accept invitation');
+
+        $this->actingAs($invited)
+            ->post(route('group-invitations.accept', $invitation))
+            ->assertRedirect(route('groups.show', $group));
+
+        $this->assertTrue($group->isMember($invited->fresh()));
+    }
+
+    public function test_pending_invitations_only_visible_to_group_admins(): void
+    {
+        $admin = User::factory()->create();
+        $member = User::factory()->create();
+        $invited = User::factory()->create();
+        $group = $this->makeGroup($admin, 'Invitations');
+        $this->addMember($group, $member, 'member');
+
+        GroupInvitation::create([
+            'group_id' => $group->id,
+            'user_id' => $invited->id,
+            'role_id' => Role::where('slug', 'member')->value('id'),
+            'invited_by' => $admin->id,
+            'token' => GroupInvitation::generateToken(),
+        ]);
+
+        $this->actingAs($admin)
+            ->get(route('group-invitations.index'))
+            ->assertOk()
+            ->assertSee($invited->name);
+
+        $this->actingAs($member)
+            ->get(route('group-invitations.index'))
+            ->assertOk()
+            ->assertDontSee($invited->name);
+
+        $this->actingAs($invited)
+            ->get(route('group-invitations.index'))
+            ->assertOk()
+            ->assertSee('No pending invitations.');
+
+        $this->actingAs($member)->get(route('groups.members.index', $group))->assertForbidden();
     }
 
     public function test_unauthorized_access_is_forbidden(): void

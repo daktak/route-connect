@@ -190,7 +190,7 @@ class GroupRide extends Model
 
     public function isOpenEvent(): bool
     {
-        if (! $this->isOpen()) {
+        if (! $this->isOpen() || $this->group_id !== null) {
             return false;
         }
 
@@ -307,20 +307,31 @@ class GroupRide extends Model
     public function scopeVisibleTo($query, ?User $user = null)
     {
         return $query->where(function ($q) use ($user) {
-            $q->where('visibility', 'open');
+            $q->where(fn ($q) => $q->where('visibility', 'open')->whereNull('group_rides.group_id'));
 
             if ($user) {
-                $q->orWhere('organizer_id', $user->id);
+                $q->orWhere(fn ($q) => $q->where('organizer_id', $user->id)->whereNull('group_rides.group_id'));
 
                 $q->orWhere(function ($q) use ($user) {
-                    $q->where('visibility', 'group')
-                        ->whereNotNull('group_id')
+                    $q->whereNotNull('group_id')
+                        ->whereNotIn('visibility', ['invite_only'])
                         ->whereHas('group.members', fn ($m) => $m->where('user_id', $user->id));
                 });
 
                 $q->orWhere(function ($q) use ($user) {
                     $q->where('visibility', 'invite_only')
+                        ->whereNull('group_rides.group_id')
                         ->whereHas('invitations', fn ($i) => $i->where('user_id', $user->id));
+                });
+
+                $q->orWhere(function ($q) use ($user) {
+                    $q->where('visibility', 'invite_only')
+                        ->whereNotNull('group_id')
+                        ->whereHas('group.members', fn ($m) => $m->where('user_id', $user->id))
+                        ->where(fn ($q) => $q
+                            ->where('organizer_id', $user->id)
+                            ->orWhereHas('invitations', fn ($i) => $i->where('user_id', $user->id))
+                            ->orWhereHas('group.members', fn ($m) => $m->where('user_id', $user->id)->whereHas('role', fn ($r) => $r->where('slug', 'admin'))));
                 });
 
                 if ($user->isAdmin()) {

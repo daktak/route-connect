@@ -40,6 +40,7 @@ class RideController extends Controller
                 ->selectRaw('ST_Y(ST_StartPoint(geometry)) as start_lat, ST_X(ST_StartPoint(geometry)) as start_lng'),
             'organizer',
             'attendees.user',
+            'group',
         ])->withCount(['attendees', 'routeOptions'])->visibleTo(Auth::user());
 
         if ($status === 'upcoming') {
@@ -301,6 +302,7 @@ class RideController extends Controller
         $ride->load([
             'route.features',
             'organizer',
+            'group',
             'attendees.user',
             'attendees' => fn ($q) => $q->where('ride_version', $ride->version),
             'routeOptions.route',

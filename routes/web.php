@@ -105,10 +105,13 @@ if (config('groups.enabled', true)) {
         Route::post('/groups/{group}/members', [GroupMemberController::class, 'store'])->name('groups.members.store');
         Route::patch('/groups/{group}/members/{member}', [GroupMemberController::class, 'update'])->name('groups.members.update');
         Route::delete('/groups/{group}/members/{member}', [GroupMemberController::class, 'destroy'])->name('groups.members.destroy');
+        Route::delete('/groups/{group}/leave', [GroupMemberController::class, 'leave'])->name('groups.leave');
 
         Route::post('/groups/{group}/invitations', [GroupInvitationController::class, 'store'])->name('groups.invitations.store');
         Route::delete('/groups/{group}/invitations/{invitation}', [GroupInvitationController::class, 'destroy'])->name('groups.invitations.destroy');
         Route::get('/group-invitations', [GroupInvitationController::class, 'index'])->name('group-invitations.index');
+        Route::get('/group-invitations/my', [GroupInvitationController::class, 'myInvitations'])->name('group-invitations.my');
+        Route::get('/group-invitations/{invitation}/accept', [GroupInvitationController::class, 'showAccept'])->name('group-invitations.accept.show');
         Route::post('/group-invitations/{invitation}/accept', [GroupInvitationController::class, 'accept'])->name('group-invitations.accept');
         Route::post('/group-invitations/{invitation}/decline', [GroupInvitationController::class, 'decline'])->name('group-invitations.decline');
     });

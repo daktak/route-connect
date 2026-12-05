@@ -10,6 +10,13 @@
                     <a href="{{ route('groups.members.index', $group) }}" class="px-4 py-2 border border-gray-300 rounded-lg">Members</a>
                     <a href="{{ route('groups.edit', $group) }}" class="px-4 py-2 border border-gray-300 rounded-lg">Edit</a>
                 @endif
+                @if($isMember)
+                    <form method="POST" action="{{ route('groups.leave', $group) }}" class="inline">
+                        @csrf
+                        @method('DELETE')
+                        <button type="submit" class="px-4 py-2 border border-red-300 text-red-600 rounded-lg">Leave group</button>
+                    </form>
+                @endif
             </div>
         </div>
     </x-slot>

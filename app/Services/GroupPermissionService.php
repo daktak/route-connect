@@ -152,6 +152,12 @@ class GroupPermissionService
             return true;
         }
 
+        if ($route->group_id !== null) {
+            $group = $route->group;
+
+            return $group && $user !== null && $group->isMember($user);
+        }
+
         if ($route->user_id !== null && $route->user_id === $user?->id) {
             return true;
         }
@@ -176,15 +182,27 @@ class GroupPermissionService
             return true;
         }
 
+        if ($ride->group_id !== null) {
+            $group = $ride->group;
+
+            if (! $group || $user === null || ! $group->isMember($user)) {
+                return false;
+            }
+
+            if ($ride->isInviteOnly()) {
+                return $ride->organizer_id === $user->id
+                    || $ride->isInvited($user->id)
+                    || $group->isAdmin($user);
+            }
+
+            return true;
+        }
+
         if ($ride->organizer_id !== null && $ride->organizer_id === $user?->id) {
             return true;
         }
 
-        if ($user !== null && $ride->group && $ride->group->isAdmin($user)) {
-            return true;
-        }
-
-        if ($ride->isOpen()) {
+        if ($ride->isOpen() && $ride->group_id === null) {
             return true;
         }
 

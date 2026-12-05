@@ -24,7 +24,7 @@ class GroupInvitationSent extends Notification
             'message' => 'You were invited to join a group.',
             'group_id' => $this->invitation->group_id,
             'invitation_id' => $this->invitation->id,
-            'url' => route('group-invitations.accept', $this->invitation),
+            'url' => route('group-invitations.accept.show', $this->invitation),
         ];
     }
 }

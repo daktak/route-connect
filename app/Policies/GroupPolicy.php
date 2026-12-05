@@ -14,12 +14,13 @@ class GroupPolicy
 
     public function view(User $user, Group $group): bool
     {
-        return config('groups.enabled', true);
+        return config('groups.enabled', true)
+            && ($user->isAdmin() || $group->isMember($user));
     }
 
     public function viewMembers(User $user, Group $group): bool
     {
-        return config('groups.enabled', true) && ($user->isAdmin() || $group->isMember($user));
+        return $this->view($user, $group);
     }
 
     public function create(User $user): bool
@@ -73,5 +74,10 @@ class GroupPolicy
     public function viewAnyMembers(User $user, Group $group): bool
     {
         return $this->viewMembers($user, $group);
+    }
+
+    public function leave(User $user, Group $group): bool
+    {
+        return config('groups.enabled', true) && $group->isMember($user);
     }
 }

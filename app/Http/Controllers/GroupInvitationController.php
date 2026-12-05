@@ -15,14 +15,34 @@ class GroupInvitationController extends Controller
 {
     public function index()
     {
-        $invitations = Auth::user()->groupInvitations()
-            ->with(['group', 'role'])
+        $user = Auth::user();
+
+        $invitations = GroupInvitation::with(['group', 'role'])
             ->whereNull('accepted_at')
             ->whereNull('declined_at')
+            ->whereHas('group.members', function ($query) use ($user) {
+                $query->where('user_id', $user->id)
+                    ->whereHas('role', fn ($role) => $role->where('slug', 'admin'));
+            })
             ->orderBy('created_at', 'desc')
             ->get();
 
         return view('group-invitations.index', compact('invitations'));
+    }
+
+    public function myInvitations()
+    {
+        $user = Auth::user();
+
+        $invitations = GroupInvitation::with(['group', 'role'])
+            ->where('user_id', $user->id)
+            ->whereNull('accepted_at')
+            ->whereNull('declined_at')
+            ->where(fn ($query) => $query->whereNull('expires_at')->orWhere('expires_at', '>', now()))
+            ->orderBy('created_at', 'desc')
+            ->get();
+
+        return view('group-invitations.my', compact('invitations'));
     }
 
     public function store(Request $request, Group $group)
@@ -62,6 +82,13 @@ class GroupInvitationController extends Controller
         $invitation->delete();
 
         return back()->with('success', 'Invitation cancelled.');
+    }
+
+    public function showAccept(GroupInvitation $invitation)
+    {
+        $this->authorize('accept', $invitation);
+
+        return view('group-invitations.accept', compact('invitation'));
     }
 
     public function accept(GroupInvitation $invitation)

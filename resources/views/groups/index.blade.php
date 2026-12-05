@@ -41,5 +41,6 @@
         </section>
 
         <a href="{{ route('group-invitations.index') }}" class="text-primary">Pending invitations</a>
+        <a href="{{ route('group-invitations.my') }}" class="text-primary">My invitations</a>
     </div>
 </x-app-layout>

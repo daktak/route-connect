@@ -90,20 +90,19 @@ class Route extends Model
 
     public function scopePublic($query)
     {
-        return $query->where('is_public', true)->where('visibility', 'public');
+        return $query->where('is_public', true)->where('visibility', 'public')->whereNull('group_id');
     }
 
     public function scopeVisibleTo($query, ?User $user = null)
     {
         return $query->where(function ($q) use ($user) {
-            $q->where(fn ($q) => $q->where('visibility', 'public')->where('is_public', true));
+            $q->where(fn ($q) => $q->where('visibility', 'public')->where('is_public', true)->whereNull('routes.group_id'));
 
             if ($user) {
-                $q->orWhere('routes.user_id', $user->id);
+                $q->orWhere(fn ($q) => $q->where('routes.user_id', $user->id)->whereNull('routes.group_id'));
 
                 $q->orWhere(function ($q) use ($user) {
-                    $q->where('routes.visibility', 'group')
-                        ->whereNotNull('routes.group_id')
+                    $q->whereNotNull('routes.group_id')
                         ->whereHas('group.members', fn ($m) => $m->where('user_id', $user->id));
                 });
 
@@ -126,7 +125,7 @@ class Route extends Model
 
     public function isOpenEvent(): bool
     {
-        if ($this->isGroupOnly()) {
+        if ($this->isGroupOnly() || $this->group_id !== null) {
             return false;
         }
 

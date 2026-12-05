@@ -312,6 +312,7 @@ controller — **not** database columns.
 | `ADMIN_EMAILS` | Comma-separated admin emails | empty |
 | `GROUPS_ENABLED` | Enable user groups | `true` |
 | `ANYONE_CAN_CREATE_GROUPS` | Allow authenticated users to create groups; when false only site admins can and must assign first group admin | `true` |
+| `GROUP_MATRIX_NOTIFICATIONS_ENABLED` | Show/use per-group Matrix room and notification settings when Matrix is configured | `true` |
 | `ALLOW_NONMEMBER_INVITE_ONLY_RIDES` | Allow non-members to create ungrouped invite-only rides | `false` |
 | `DB_CONNECTION` | Database driver | `pgsql` |
 | `DB_HOST` | Database host | `127.0.0.1` |

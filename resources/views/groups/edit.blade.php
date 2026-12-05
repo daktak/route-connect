@@ -27,17 +27,19 @@
                 <label class="flex items-center gap-2"><input type="checkbox" name="allow_group_route_creation" value="1" @checked(old('allow_group_route_creation', $group->hasPermission('allow_group_route_creation')))> Group route creation</label>
                 <label class="flex items-center gap-2"><input type="checkbox" name="show_group_name_to_nonmembers" value="1" @checked(old('show_group_name_to_nonmembers', $group->show_group_name_to_nonmembers))> Show group name to non-members in All groups</label>
             </fieldset>
-            <div>
-                <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Matrix room ID</label>
-                <input type="text" name="matrix_room_id" value="{{ old('matrix_room_id', $group->matrix_room_id) }}" class="w-full px-3 py-2 border border-gray-300 rounded-lg">
-            </div>
-            <div>
-                <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Matrix notifications</label>
-                <select name="matrix_notifications_mode" class="w-full px-3 py-2 border border-gray-300 rounded-lg">
-                    <option value="group" @selected(old('matrix_notifications_mode', $group->matrix_notifications_mode) === 'group')>Group only</option>
-                    <option value="group_and_open" @selected(old('matrix_notifications_mode', $group->matrix_notifications_mode) === 'group_and_open')>Group + open</option>
-                </select>
-            </div>
+            @if($matrixConfigured)
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Matrix room ID</label>
+                    <input type="text" name="matrix_room_id" value="{{ old('matrix_room_id', $group->matrix_room_id) }}" class="w-full px-3 py-2 border border-gray-300 rounded-lg">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Matrix notifications</label>
+                    <select name="matrix_notifications_mode" class="w-full px-3 py-2 border border-gray-300 rounded-lg">
+                        <option value="group" @selected(old('matrix_notifications_mode', $group->matrix_notifications_mode) === 'group')>Group only</option>
+                        <option value="group_and_open" @selected(old('matrix_notifications_mode', $group->matrix_notifications_mode) === 'group_and_open')>Group + open</option>
+                    </select>
+                </div>
+            @endif
             <button type="submit" class="px-4 py-2 bg-primary text-white rounded-lg font-medium hover:bg-primary-hover">Save</button>
         </form>
 

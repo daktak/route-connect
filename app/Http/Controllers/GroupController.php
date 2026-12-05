@@ -120,9 +120,7 @@ class GroupController extends Controller
             ->orderBy('group_rides.ride_date')
             ->get();
 
-        $matrixConfigured = trim((string) config('services.matrix.homeserver_url')) !== ''
-            && trim((string) config('services.matrix.username')) !== ''
-            && trim((string) config('services.matrix.password')) !== '';
+        $matrixConfigured = $this->matrixConfigured();
 
         return view('groups.show', compact('group', 'isMember', 'isAdmin', 'routes', 'rides', 'matrixConfigured'));
     }
@@ -133,7 +131,9 @@ class GroupController extends Controller
 
         $group->load('permissions');
 
-        return view('groups.edit', compact('group'));
+        $matrixConfigured = $this->matrixConfigured();
+
+        return view('groups.edit', compact('group', 'matrixConfigured'));
     }
 
     public function update(Request $request, Group $group)
@@ -147,7 +147,7 @@ class GroupController extends Controller
             'slug' => 'required|string|max:255|unique:groups,slug,'.$group->id,
             'description' => 'nullable|string',
             'matrix_room_id' => 'nullable|string|max:255',
-            'matrix_notifications_mode' => 'required|in:group,group_and_open',
+            'matrix_notifications_mode' => [$this->matrixConfigured() ? 'required' : 'nullable', 'in:group,group_and_open'],
             'allow_route_comments' => 'nullable|boolean',
             'allow_route_ratings' => 'nullable|boolean',
             'allow_group_ride_creation' => 'nullable|boolean',
@@ -159,8 +159,8 @@ class GroupController extends Controller
             'name' => $request->input('name'),
             'slug' => Str::slug($request->input('slug')),
             'description' => $request->input('description'),
-            'matrix_room_id' => $request->input('matrix_room_id'),
-            'matrix_notifications_mode' => $request->input('matrix_notifications_mode', 'group'),
+            'matrix_room_id' => $this->matrixConfigured() ? $request->input('matrix_room_id') : $group->matrix_room_id,
+            'matrix_notifications_mode' => $this->matrixConfigured() ? $request->input('matrix_notifications_mode', 'group') : $group->matrix_notifications_mode,
             'show_group_name_to_nonmembers' => $request->boolean('show_group_name_to_nonmembers'),
         ]);
 
@@ -195,6 +195,14 @@ class GroupController extends Controller
         $group->delete();
 
         return redirect()->route('groups.index')->with('success', 'Group deleted.');
+    }
+
+    private function matrixConfigured(): bool
+    {
+        return config('groups.matrix_notifications', true)
+            && trim((string) config('services.matrix.homeserver_url')) !== ''
+            && trim((string) config('services.matrix.username')) !== ''
+            && trim((string) config('services.matrix.password')) !== '';
     }
 
     private function seedDefaultPermissions(int $groupId): void

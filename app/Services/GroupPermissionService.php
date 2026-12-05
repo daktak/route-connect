@@ -146,13 +146,13 @@ class GroupPermissionService
         return $group->isMember($user) && $group->hasPermission('allow_route_ratings');
     }
 
-    public function canViewRoute(User $user, Route $route): bool
+    public function canViewRoute(?User $user, Route $route): bool
     {
-        if ($user->isAdmin()) {
+        if ($user?->isAdmin()) {
             return true;
         }
 
-        if ($route->user_id === $user->id) {
+        if ($route->user_id !== null && $route->user_id === $user?->id) {
             return true;
         }
 
@@ -164,23 +164,23 @@ class GroupPermissionService
         if ($visibility === 'group') {
             $group = $route->group;
 
-            return $group && $group->isMember($user);
+            return $group && $user !== null && $group->isMember($user);
         }
 
         return false;
     }
 
-    public function canViewRide(User $user, GroupRide $ride): bool
+    public function canViewRide(?User $user, GroupRide $ride): bool
     {
-        if ($user->isAdmin()) {
+        if ($user?->isAdmin()) {
             return true;
         }
 
-        if ($ride->organizer_id === $user->id) {
+        if ($ride->organizer_id !== null && $ride->organizer_id === $user?->id) {
             return true;
         }
 
-        if ($ride->group && $ride->group->isAdmin($user)) {
+        if ($user !== null && $ride->group && $ride->group->isAdmin($user)) {
             return true;
         }
 
@@ -191,11 +191,11 @@ class GroupPermissionService
         if ($ride->isGroupOnly()) {
             $group = $ride->group;
 
-            return $group && $group->isMember($user);
+            return $group && $user !== null && $group->isMember($user);
         }
 
         if ($ride->isInviteOnly()) {
-            return $ride->isInvited($user->id);
+            return $user !== null && $ride->isInvited($user->id);
         }
 
         return false;

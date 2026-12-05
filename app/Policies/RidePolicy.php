@@ -13,7 +13,7 @@ class RidePolicy
         return true;
     }
 
-    public function view(User $user, GroupRide $ride): bool
+    public function view(?User $user, GroupRide $ride): bool
     {
         $permissions = app(GroupPermissionService::class);
 

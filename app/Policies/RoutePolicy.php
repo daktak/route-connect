@@ -13,7 +13,7 @@ class RoutePolicy
         return true;
     }
 
-    public function view(User $user, Route $route): bool
+    public function view(?User $user, Route $route): bool
     {
         return app(GroupPermissionService::class)->canViewRoute($user, $route);
     }
@@ -45,7 +45,7 @@ class RoutePolicy
             && $route->group->isAdmin($user);
     }
 
-    public function download(User $user, Route $route): bool
+    public function download(?User $user, Route $route): bool
     {
         return $this->view($user, $route);
     }

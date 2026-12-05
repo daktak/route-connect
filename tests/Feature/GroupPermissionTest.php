@@ -130,6 +130,32 @@ class GroupPermissionTest extends TestCase
             ->assertDontSee('!room:example.com');
     }
 
+    public function test_unauthorized_access_is_forbidden(): void
+    {
+        $admin = User::factory()->create();
+        $outsider = User::factory()->create();
+        $group = $this->makeGroup($admin, 'Private Group');
+
+        $route = Route::create([
+            'user_id' => $admin->id,
+            'name' => 'Group Route',
+            'is_public' => false,
+            'visibility' => 'group',
+            'group_id' => $group->id,
+        ]);
+
+        $routeForRide = Route::create(['user_id' => $admin->id, 'name' => 'Route']);
+        $ride = $this->makeRide($admin, $routeForRide, 'group', $group->id);
+
+        config(['groups.enabled' => true, 'groups.anyone_can_create' => false]);
+
+        $this->actingAs($outsider)->get(route('routes.show', $route))->assertForbidden();
+        $this->actingAs($outsider)->get(route('rides.show', $ride))->assertForbidden();
+        $this->actingAs($outsider)->get(route('groups.members.index', $group))->assertForbidden();
+        $this->actingAs($outsider)->get(route('groups.edit', $group))->assertForbidden();
+        $this->actingAs($outsider)->post(route('groups.store'), ['name' => 'Nope'])->assertForbidden();
+    }
+
     public function test_group_admin_bypasses_group_toggles(): void
     {
         $admin = User::factory()->create();

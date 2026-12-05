@@ -5,6 +5,7 @@ namespace App\Policies;
 use App\Models\Route;
 use App\Models\User;
 use App\Services\GroupPermissionService;
+use App\Support\AppPermissions;
 
 class RoutePolicy
 {
@@ -25,26 +26,26 @@ class RoutePolicy
 
     public function update(User $user, Route $route): bool
     {
-        if ($route->user_id === $user->id || $user->isAdmin() || $user->hasPermission('route.update')) {
+        if ($route->user_id === $user->id || $user->isAdmin() || $user->hasPermission(AppPermissions::ROUTE_UPDATE)) {
             return true;
         }
 
         return $route->group_id !== null
             && $route->group
             && $route->group->isAdmin($user)
-            && app(GroupPermissionService::class)->can($user, 'route.update', $route->group);
+            && app(GroupPermissionService::class)->can($user, AppPermissions::ROUTE_UPDATE, $route->group);
     }
 
     public function delete(User $user, Route $route): bool
     {
-        if ($route->user_id === $user->id || $user->isAdmin() || $user->hasPermission('route.delete')) {
+        if ($route->user_id === $user->id || $user->isAdmin() || $user->hasPermission(AppPermissions::ROUTE_DELETE)) {
             return true;
         }
 
         return $route->group_id !== null
             && $route->group
             && $route->group->isAdmin($user)
-            && app(GroupPermissionService::class)->can($user, 'route.delete', $route->group);
+            && app(GroupPermissionService::class)->can($user, AppPermissions::ROUTE_DELETE, $route->group);
     }
 
     public function download(?User $user, Route $route): bool

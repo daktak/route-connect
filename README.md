@@ -313,6 +313,7 @@ controller — **not** database columns.
 | `APP_URL` | Base URL (include sub-path if hosted under one) | `http://localhost:8000` |
 | `APP_TIMEZONE` | DB clock / application timezone (UTC) | `.env.example`: `UTC` |
 | `APP_DEFAULT_TIMEZONE` | Fallback ride timezone (legacy rides, unresolved coords) | `Australia/Melbourne` |
+| `MAP_PAGE_ENABLED` | Show `/routes/map` and Map navigation links | `true` |
 | `ASSET_URL` / `APP_FORCE_ROOT_URL` | Sub-path hosting for `asset()`/`@vite` | empty / `false` |
 | `ADMIN_EMAILS` | Comma-separated admin emails | empty |
 | `GROUPS_ENABLED` | Enable user groups | `true` |

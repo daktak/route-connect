@@ -87,6 +87,8 @@ class RouteController extends Controller
 
     public function map(Request $request)
     {
+        abort_unless(config('maps.enabled', true), 404);
+
         if ($redirect = $this->applySavedFilters($request, 'routes.map')) {
             return $redirect;
         }

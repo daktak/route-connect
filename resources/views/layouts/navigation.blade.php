@@ -16,9 +16,11 @@
                 <a href="{{ route('routes.index') }}" class="text-sm font-medium text-gray-700 dark:text-gray-300 hover:text-primary transition-colors">
                     Routes
                 </a>
-                <a href="{{ route('routes.map') }}" class="text-sm font-medium text-gray-700 dark:text-gray-300 hover:text-primary transition-colors">
-                    Map
-                </a>
+                @if(config('maps.enabled', true))
+                    <a href="{{ route('routes.map') }}" class="text-sm font-medium text-gray-700 dark:text-gray-300 hover:text-primary transition-colors">
+                        Map
+                    </a>
+                @endif
                 <a href="{{ route('rides.index') }}" class="text-sm font-medium text-gray-700 dark:text-gray-300 hover:text-primary transition-colors">
                     Group Rides
                 </a>
@@ -163,7 +165,9 @@
         <div x-show="mobileMenuOpen" x-cloak x-transition class="md:hidden py-4 border-t border-gray-100 dark:border-gray-800">
             <div class="flex flex-col gap-2">
                 <a href="{{ route('routes.index') }}" class="px-2 py-2 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:bg-gray-900 rounded">Routes</a>
-                <a href="{{ route('routes.map') }}" class="px-2 py-2 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:bg-gray-900 rounded">Map</a>
+                @if(config('maps.enabled', true))
+                    <a href="{{ route('routes.map') }}" class="px-2 py-2 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:bg-gray-900 rounded">Map</a>
+                @endif
                 <a href="{{ route('rides.index') }}" class="px-2 py-2 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:bg-gray-900 rounded">Group Rides</a>
                 @auth
                     @if(config('groups.enabled', true))

@@ -13,6 +13,7 @@ use App\Models\Role;
 use App\Models\Route;
 use App\Models\User;
 use App\Models\UserRole;
+use App\Policies\GroupPolicy;
 use App\Policies\RideCommentPolicy;
 use App\Policies\RidePolicy;
 use App\Policies\RoutePolicy;
@@ -183,6 +184,66 @@ class RbacTest extends TestCase
         ])->assertSessionHasErrors('roles');
 
         $this->assertDatabaseHas('user_roles', ['user_id' => $admin->id, 'role_id' => $appAdminRoleId]);
+    }
+
+    public function test_groups_disabled_hides_group_content_from_members(): void
+    {
+        $admin = User::factory()->create();
+        $member = User::factory()->create();
+        $group = $this->makeGroup($admin, 'Disabled Content');
+        $this->addMember($group, $member, 'member');
+
+        $route = Route::create([
+            'user_id' => $admin->id,
+            'name' => 'Group Route',
+            'group_id' => $group->id,
+        ]);
+        $ride = GroupRide::create([
+            'route_id' => $route->id,
+            'organizer_id' => $admin->id,
+            'title' => 'Group Ride',
+            'ride_date' => now()->addDay(),
+            'status' => 'planned',
+            'version' => 1,
+            'group_id' => $group->id,
+            'visibility' => 'group',
+        ]);
+
+        config(['groups.enabled' => false]);
+
+        $this->assertFalse(app(GroupPolicy::class)->view($member, $group));
+        $this->assertFalse(app(RoutePolicy::class)->view($member, $route));
+        $this->assertFalse(app(RidePolicy::class)->view($member, $ride));
+        $this->assertFalse(Route::visibleTo($member)->whereKey($route->id)->exists());
+        $this->assertFalse(GroupRide::visibleTo($member)->whereKey($ride->id)->exists());
+    }
+
+    public function test_open_route_and_ride_comments_and_ratings_remain_available(): void
+    {
+        $organizer = User::factory()->create();
+        $attendee = User::factory()->create();
+        $outsider = User::factory()->create();
+        $route = Route::create(['user_id' => $organizer->id, 'name' => 'Open Route', 'is_public' => true, 'visibility' => 'public']);
+        $ride = GroupRide::create([
+            'route_id' => $route->id,
+            'organizer_id' => $organizer->id,
+            'title' => 'Open Ride',
+            'ride_date' => now()->addDay(),
+            'status' => 'planned',
+            'version' => 1,
+            'visibility' => 'open',
+        ]);
+        RideAttendee::create([
+            'group_ride_id' => $ride->id,
+            'user_id' => $attendee->id,
+            'ride_version' => 1,
+            'status' => 'confirmed',
+        ]);
+
+        $this->assertTrue(app(RoutePolicy::class)->comment($attendee, $route));
+        $this->assertTrue(app(RoutePolicy::class)->rate($attendee, $route));
+        $this->assertTrue(app(RideCommentPolicy::class)->create($attendee, $ride->fresh()));
+        $this->assertFalse(app(RideCommentPolicy::class)->create($outsider, $ride->fresh()));
     }
 
     public function test_groups_disabled_denies_group_permissions(): void

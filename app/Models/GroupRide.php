@@ -338,8 +338,12 @@ class GroupRide extends Model
                     });
                 }
 
-                if ($user->isAdmin() && config('groups.enabled', true)) {
-                    $q->orWhereRaw('1 = 1');
+                if ($user->isAdmin()) {
+                    if (config('groups.enabled', true)) {
+                        $q->orWhereRaw('1 = 1');
+                    } else {
+                        $q->orWhereNull('group_rides.group_id');
+                    }
                 }
             }
         });

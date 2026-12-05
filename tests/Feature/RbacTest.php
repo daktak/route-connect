@@ -7,10 +7,12 @@ use App\Models\GroupMember;
 use App\Models\GroupPermission;
 use App\Models\GroupRide;
 use App\Models\Permission;
+use App\Models\RideAttendee;
 use App\Models\Role;
 use App\Models\Route;
 use App\Models\User;
 use App\Models\UserRole;
+use App\Policies\RideCommentPolicy;
 use App\Policies\RidePolicy;
 use App\Policies\RoutePolicy;
 use App\Services\GroupPermissionService;
@@ -53,6 +55,64 @@ class RbacTest extends TestCase
         );
 
         $this->assertFalse($service->can($member, 'allow_route_comments', $group));
+    }
+
+    public function test_group_route_comment_and_rating_toggles(): void
+    {
+        $admin = User::factory()->create();
+        $member = User::factory()->create();
+        $group = $this->makeGroup($admin, 'Comment Group');
+        $this->addMember($group, $member, 'member');
+
+        $route = Route::create([
+            'user_id' => $admin->id,
+            'name' => 'Group Route',
+            'group_id' => $group->id,
+        ]);
+
+        $this->setPermission($group, 'allow_route_comments', true);
+        $this->setPermission($group, 'allow_route_ratings', true);
+
+        $this->assertTrue(app(RoutePolicy::class)->comment($member, $route));
+        $this->assertTrue(app(RoutePolicy::class)->rate($member, $route));
+
+        $this->setPermission($group, 'allow_route_comments', false);
+        $this->setPermission($group, 'allow_route_ratings', false);
+
+        $this->assertFalse(app(RoutePolicy::class)->comment($member, $route));
+        $this->assertFalse(app(RoutePolicy::class)->rate($member, $route));
+    }
+
+    public function test_group_ride_comment_requires_toggle_and_attendance(): void
+    {
+        $admin = User::factory()->create();
+        $member = User::factory()->create();
+        $group = $this->makeGroup($admin, 'Ride Comment Group');
+        $this->addMember($group, $member, 'member');
+
+        $route = Route::create(['user_id' => $admin->id, 'name' => 'Ride Route']);
+        $ride = GroupRide::create([
+            'route_id' => $route->id,
+            'organizer_id' => $admin->id,
+            'title' => 'Group Ride',
+            'ride_date' => now()->addDay(),
+            'status' => 'planned',
+            'version' => 1,
+            'group_id' => $group->id,
+            'visibility' => 'open',
+        ]);
+        RideAttendee::create([
+            'group_ride_id' => $ride->id,
+            'user_id' => $member->id,
+            'ride_version' => 1,
+            'status' => 'confirmed',
+        ]);
+
+        $this->setPermission($group, 'allow_route_comments', true);
+        $this->assertTrue(app(RideCommentPolicy::class)->create($member, $ride->fresh()));
+
+        $this->setPermission($group, 'allow_route_comments', false);
+        $this->assertFalse(app(RideCommentPolicy::class)->create($member, $ride->fresh()));
     }
 
     public function test_groups_disabled_denies_group_permissions(): void
@@ -109,6 +169,16 @@ class RbacTest extends TestCase
         $this->addMember($group, $admin, 'admin');
 
         return $group;
+    }
+
+    private function setPermission(Group $group, string $slug, bool $allowed): void
+    {
+        $permissionId = Permission::where('slug', $slug)->value('id');
+
+        GroupPermission::updateOrCreate(
+            ['group_id' => $group->id, 'permission_id' => $permissionId],
+            ['allowed' => $allowed]
+        );
     }
 
     private function addMember(Group $group, User $user, string $role): GroupMember

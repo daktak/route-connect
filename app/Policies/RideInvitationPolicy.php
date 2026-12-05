@@ -10,6 +10,10 @@ class RideInvitationPolicy
 {
     public function create(User $user, GroupRide $ride): bool
     {
+        if ($ride->group_id !== null && ! config('groups.enabled', true)) {
+            return false;
+        }
+
         if ($user->isAdmin() || $user->hasPermission('group_ride.invite')) {
             return true;
         }
@@ -23,12 +27,25 @@ class RideInvitationPolicy
 
     public function accept(User $user, RideInvitation $invitation): bool
     {
-        return $invitation->user_id === $user->id && $invitation->isPending();
+        return $this->canRespond($user, $invitation);
     }
 
     public function decline(User $user, RideInvitation $invitation): bool
     {
-        return $invitation->user_id === $user->id && $invitation->isPending();
+        return $this->canRespond($user, $invitation);
+    }
+
+    private function canRespond(User $user, RideInvitation $invitation): bool
+    {
+        if ($invitation->user_id !== $user->id || ! $invitation->isPending()) {
+            return false;
+        }
+
+        if ($invitation->ride?->group_id !== null && ! config('groups.enabled', true)) {
+            return false;
+        }
+
+        return true;
     }
 
     public function cancel(User $user, RideInvitation $invitation): bool

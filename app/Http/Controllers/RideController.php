@@ -171,25 +171,16 @@ class RideController extends Controller
 
         if ($group && config('groups.enabled', true)) {
             abort_unless($group->isMember(Auth::user()) || $group->isAdmin(Auth::user()) || Auth::user()->isAdmin(), 403, 'Not a group member.');
-            abort_unless($groupPermissions->canCreateRide(Auth::user(), $group), 403, 'Ride creation is not allowed in this group.');
         }
 
         if ($visibility === 'group') {
             abort_unless($group && config('groups.enabled', true), 422, 'A group is required for group-only rides.');
-            abort_unless($groupPermissions->canCreateRide(Auth::user(), $group), 403, 'Ride creation is not allowed in this group.');
+            abort_unless($group->isMember(Auth::user()) || $group->isAdmin(Auth::user()) || Auth::user()->isAdmin(), 403, 'Not a group member.');
         }
 
-        if ($visibility === 'invite_only' && $group) {
-            abort_unless($groupPermissions->canCreateRide(Auth::user(), $group), 403, 'Ride creation is not allowed in this group.');
-        }
-
-        if ($visibility === 'invite_only' && ! $group) {
+        if ($visibility === 'invite_only' && ! $group && $ride->visibility !== 'invite_only') {
             $isMemberOfAnyGroup = Auth::user()->groups()->exists();
             abort_unless($isMemberOfAnyGroup || config('rides.allow_nonmember_invite_only', false) || Auth::user()->isAdmin(), 403, 'Invite-only rides are not allowed.');
-        }
-
-        if ($visibility !== 'group' && $group) {
-            abort_unless($groupPermissions->canCreateRide(Auth::user(), $group), 403, 'Ride creation is not allowed in this group.');
         }
 
         if ($group) {
@@ -410,29 +401,19 @@ class RideController extends Controller
         }
 
         $group = $groupId ? Group::findOrFail($groupId) : null;
-        $groupPermissions = app(GroupPermissionService::class);
 
         if ($group && config('groups.enabled', true)) {
             abort_unless($group->isMember(Auth::user()) || $group->isAdmin(Auth::user()) || Auth::user()->isAdmin(), 403, 'Not a group member.');
-            abort_unless($groupPermissions->canCreateRide(Auth::user(), $group), 403, 'Ride creation is not allowed in this group.');
         }
 
         if ($visibility === 'group') {
             abort_unless($group && config('groups.enabled', true), 422, 'A group is required for group-only rides.');
-            abort_unless($groupPermissions->canCreateRide(Auth::user(), $group), 403, 'Ride creation is not allowed in this group.');
+            abort_unless($group->isMember(Auth::user()) || $group->isAdmin(Auth::user()) || Auth::user()->isAdmin(), 403, 'Not a group member.');
         }
 
-        if ($visibility === 'invite_only' && $group) {
-            abort_unless($groupPermissions->canCreateRide(Auth::user(), $group), 403, 'Ride creation is not allowed in this group.');
-        }
-
-        if ($visibility === 'invite_only' && ! $group) {
+        if ($visibility === 'invite_only' && ! $group && $ride->visibility !== 'invite_only') {
             $isMemberOfAnyGroup = Auth::user()->groups()->exists();
             abort_unless($isMemberOfAnyGroup || config('rides.allow_nonmember_invite_only', false) || Auth::user()->isAdmin(), 403, 'Invite-only rides are not allowed.');
-        }
-
-        if ($visibility !== 'group' && $group) {
-            abort_unless($groupPermissions->canCreateRide(Auth::user(), $group), 403, 'Ride creation is not allowed in this group.');
         }
 
         if ($group) {

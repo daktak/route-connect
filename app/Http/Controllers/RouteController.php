@@ -420,9 +420,10 @@ class RouteController extends Controller
             }
         }
 
-        if ($visibility === 'group') {
-            $groupId = $request->filled('group_id') ? $request->integer('group_id') : null;
-            abort_unless($groupId, 422, 'A group is required for group-only routes.');
+        $groupId = $request->filled('group_id') ? $request->integer('group_id') : null;
+
+        if ($visibility === 'group' || $groupId !== null) {
+            abort_unless($groupId, 422, 'A group is required for group routes.');
 
             $group = Group::find($groupId);
             abort_unless($group, 422, 'Group not found.');

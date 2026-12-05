@@ -50,7 +50,7 @@ trait BuildsDiscordMessages
 
     protected function sendToGroupMatrix(string $content, ?Group $group, bool $openEvent = false): void
     {
-        if (! $group || ! $group->matrix_room_id) {
+        if (! config('groups.enabled', true) || ! $group || ! $group->matrix_room_id) {
             return;
         }
 

@@ -40,6 +40,22 @@
                     </select>
                 </div>
             @endif
+            @if($discordConfigured)
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Discord webhook URL</label>
+                    <input type="url" name="discord_webhook_url" value="{{ old('discord_webhook_url', $group->discord_webhook_url) }}" placeholder="https://discord.com/api/webhooks/..." class="w-full px-3 py-2 border border-gray-300 rounded-lg">
+                    @error('discord_webhook_url')
+                        <p class="mt-1 text-red-600 text-sm">{{ $message }}</p>
+                    @enderror
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Discord notifications</label>
+                    <select name="discord_notifications_mode" class="w-full px-3 py-2 border border-gray-300 rounded-lg">
+                        <option value="group" @selected(old('discord_notifications_mode', $group->discord_notifications_mode) === 'group')>Group only</option>
+                        <option value="group_and_open" @selected(old('discord_notifications_mode', $group->discord_notifications_mode) === 'group_and_open')>Group + open</option>
+                    </select>
+                </div>
+            @endif
             <button type="submit" class="px-4 py-2 bg-primary text-white rounded-lg font-medium hover:bg-primary-hover">Save</button>
         </form>
 

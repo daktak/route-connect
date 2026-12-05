@@ -369,4 +369,26 @@ class DiscordIntegrationTest extends TestCase
 
         (new SendDiscordMessage('from the job'))->handle(app(DiscordService::class));
     }
+
+    public function test_discord_posts_to_an_explicit_webhook(): void
+    {
+        config(['services.discord.webhook_url' => null]);
+        Http::fake(['*' => Http::response('', 204)]);
+
+        $this->assertTrue(app(DiscordService::class)->post('explicit', 'https://discord.example/group-webhook'));
+
+        Http::assertSent(fn ($request) => $request->url() === 'https://discord.example/group-webhook'
+            && $request['content'] === 'explicit');
+    }
+
+    public function test_send_discord_message_job_uses_an_explicit_webhook(): void
+    {
+        config(['services.discord.webhook_url' => null]);
+        Http::fake(['*' => Http::response('', 204)]);
+
+        (new SendDiscordMessage('group message', 'https://discord.example/group-webhook'))->handle(app(DiscordService::class));
+
+        Http::assertSent(fn ($request) => $request->url() === 'https://discord.example/group-webhook'
+            && $request['content'] === 'group message');
+    }
 }

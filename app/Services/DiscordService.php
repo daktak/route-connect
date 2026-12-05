@@ -7,9 +7,9 @@ use Illuminate\Support\Facades\Log;
 
 class DiscordService
 {
-    public function post(string $content): bool
+    public function post(string $content, ?string $webhookUrl = null): bool
     {
-        $url = (string) config('services.discord.webhook_url');
+        $url = $webhookUrl ?: (string) config('services.discord.webhook_url');
 
         if ($url === '') {
             return false;

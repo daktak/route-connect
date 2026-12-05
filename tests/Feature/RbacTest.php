@@ -264,6 +264,26 @@ class RbacTest extends TestCase
             ->assertDontSee('Hidden Group');
     }
 
+    public function test_group_discord_settings_follow_env_gate(): void
+    {
+        $admin = User::factory()->create();
+        $group = $this->makeGroup($admin, 'Discord Group');
+
+        config(['groups.discord_notifications' => false]);
+
+        $this->actingAs($admin)
+            ->get(route('groups.edit', $group))
+            ->assertOk()
+            ->assertDontSee('Discord webhook URL');
+
+        config(['groups.discord_notifications' => true]);
+
+        $this->actingAs($admin)
+            ->get(route('groups.edit', $group))
+            ->assertOk()
+            ->assertSee('Discord webhook URL');
+    }
+
     public function test_groups_disabled_denies_group_permissions(): void
     {
         $admin = User::factory()->create();

@@ -32,12 +32,12 @@ class NotifyRideCreated
 
             $this->sendToGlobal($message);
             $this->sendToGroupMatrix($message, $ride->group, true);
+            $this->sendToGroupDiscord($message, $ride->group, true);
         } elseif ($ride->group_id !== null) {
-            $this->sendToGroupMatrix(
-                "{$event->creator->name} has created a ride ".$this->link($this->rideName($ride), route('rides.show', $ride)).' in '.$ride->group?->name.'.',
-                $ride->group,
-                false
-            );
+            $groupMessage = "{$event->creator->name} has created a ride ".$this->link($this->rideName($ride), route('rides.show', $ride)).' in '.$ride->group?->name.'.';
+
+            $this->sendToGroupMatrix($groupMessage, $ride->group, false);
+            $this->sendToGroupDiscord($groupMessage, $ride->group, false);
         }
     }
 }

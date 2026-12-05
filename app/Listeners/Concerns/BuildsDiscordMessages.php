@@ -60,4 +60,17 @@ trait BuildsDiscordMessages
 
         SendMatrixMessage::dispatch($content, null, [$group->matrix_room_id]);
     }
+
+    protected function sendToGroupDiscord(string $content, ?Group $group, bool $openEvent = false): void
+    {
+        if (! config('groups.enabled', true) || ! config('groups.discord_notifications', false) || ! $group || ! $group->discord_webhook_url) {
+            return;
+        }
+
+        if ($openEvent && $group->discordNotificationsMode() !== 'group_and_open') {
+            return;
+        }
+
+        SendDiscordMessage::dispatch($content, $group->discord_webhook_url);
+    }
 }

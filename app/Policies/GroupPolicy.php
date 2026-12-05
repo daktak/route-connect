@@ -61,6 +61,12 @@ class GroupPolicy
             && app(GroupPermissionService::class)->can($user, 'group.matrix.update', $group);
     }
 
+    public function updateDiscord(User $user, Group $group): bool
+    {
+        return config('groups.enabled', true)
+            && app(GroupPermissionService::class)->can($user, 'group.discord.update', $group);
+    }
+
     public function manageMembers(User $user, Group $group): bool
     {
         return config('groups.enabled', true)

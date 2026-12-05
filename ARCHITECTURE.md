@@ -88,7 +88,7 @@ Cycling Routes Web Application - A Laravel 13 application for submitting, discov
 - id, group_ride_id, user_id, invited_by, token, accepted_at, declined_at, timestamps
 
 **groups** - User groups/clubs
-- id, name, slug, description, created_by, matrix_room_id, matrix_notifications_mode, show_group_name_to_nonmembers, timestamps
+- id, name, slug, description, created_by, matrix_room_id, matrix_notifications_mode, discord_webhook_url (encrypted), discord_notifications_mode, show_group_name_to_nonmembers, timestamps
 
 **group_members** - Membership + role
 - id, group_id, user_id, role_id (not null), joined_at, timestamps; unique(group_id,user_id); multiple groups per user
@@ -161,6 +161,7 @@ Ride Created (v1) → Users Join (stored with v1)
 - GroupMemberPolicy / GroupInvitationPolicy / RideInvitationPolicy
 - `GROUPS_ENABLED`, `ANYONE_CAN_CREATE_GROUPS`, `ALLOW_NONMEMBER_INVITE_ONLY_RIDES`
 - `matrix_notifications_mode` `group` / `group_and_open`
+- `discord_notifications_mode` `group` / `group_and_open`; `GROUP_DISCORD_NOTIFICATIONS_ENABLED`
 - Group page access is member/admin only; pending invitations are admin-only, with a separate My invitations page for invitees
 
 ### 5. Card Map Thumbnails in Hidden Containers

@@ -10,7 +10,12 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 class Group extends Model
 {
     protected $fillable = [
-        'name', 'slug', 'description', 'created_by', 'matrix_room_id', 'matrix_notifications_mode', 'show_group_name_to_nonmembers',
+        'name', 'slug', 'description', 'created_by', 'matrix_room_id', 'matrix_notifications_mode', 'show_group_name_to_nonmembers', 'discord_webhook_url', 'discord_notifications_mode',
+    ];
+
+    protected $casts = [
+        'discord_webhook_url' => 'encrypted',
+        'show_group_name_to_nonmembers' => 'boolean',
     ];
 
     public function creator(): BelongsTo
@@ -123,6 +128,13 @@ class Group extends Model
     {
         return in_array($this->matrix_notifications_mode, ['group', 'group_and_open'], true)
             ? $this->matrix_notifications_mode
+            : 'group';
+    }
+
+    public function discordNotificationsMode(): string
+    {
+        return in_array($this->discord_notifications_mode, ['group', 'group_and_open'], true)
+            ? $this->discord_notifications_mode
             : 'group';
     }
 }

@@ -121,8 +121,9 @@ class GroupController extends Controller
             ->get();
 
         $matrixConfigured = $this->matrixConfigured();
+        $discordConfigured = $this->discordConfigured();
 
-        return view('groups.show', compact('group', 'isMember', 'isAdmin', 'routes', 'rides', 'matrixConfigured'));
+        return view('groups.show', compact('group', 'isMember', 'isAdmin', 'routes', 'rides', 'matrixConfigured', 'discordConfigured'));
     }
 
     public function edit(Group $group)
@@ -132,8 +133,9 @@ class GroupController extends Controller
         $group->load('permissions');
 
         $matrixConfigured = $this->matrixConfigured();
+        $discordConfigured = $this->discordConfigured();
 
-        return view('groups.edit', compact('group', 'matrixConfigured'));
+        return view('groups.edit', compact('group', 'matrixConfigured', 'discordConfigured'));
     }
 
     public function update(Request $request, Group $group)
@@ -141,6 +143,7 @@ class GroupController extends Controller
         $this->authorize('update', $group);
         $this->authorize('updateSettings', $group);
         $this->authorize('updateMatrix', $group);
+        $this->authorize('updateDiscord', $group);
 
         $request->validate([
             'name' => 'required|string|max:255',
@@ -148,6 +151,20 @@ class GroupController extends Controller
             'description' => 'nullable|string',
             'matrix_room_id' => 'nullable|string|max:255',
             'matrix_notifications_mode' => [$this->matrixConfigured() ? 'required' : 'nullable', 'in:group,group_and_open'],
+            'discord_webhook_url' => ['nullable', 'url', 'max:2048', function ($attribute, $value, $fail) {
+                if (! $value) {
+                    return;
+                }
+
+                $parts = parse_url($value);
+                $host = strtolower($parts['host'] ?? '');
+                $scheme = strtolower($parts['scheme'] ?? '');
+
+                if ($scheme !== 'https' || ! in_array($host, ['discord.com', 'www.discord.com', 'discordapp.com', 'www.discordapp.com'], true)) {
+                    $fail('The Discord webhook URL must be an HTTPS Discord webhook.');
+                }
+            }],
+            'discord_notifications_mode' => ['nullable', 'in:group,group_and_open'],
             'allow_route_comments' => 'nullable|boolean',
             'allow_route_ratings' => 'nullable|boolean',
             'allow_group_ride_creation' => 'nullable|boolean',
@@ -161,6 +178,8 @@ class GroupController extends Controller
             'description' => $request->input('description'),
             'matrix_room_id' => $this->matrixConfigured() ? $request->input('matrix_room_id') : $group->matrix_room_id,
             'matrix_notifications_mode' => $this->matrixConfigured() ? $request->input('matrix_notifications_mode', 'group') : $group->matrix_notifications_mode,
+            'discord_webhook_url' => $this->discordConfigured() ? $request->input('discord_webhook_url') : $group->discord_webhook_url,
+            'discord_notifications_mode' => $this->discordConfigured() ? $request->input('discord_notifications_mode', 'group') : $group->discord_notifications_mode,
             'show_group_name_to_nonmembers' => $request->boolean('show_group_name_to_nonmembers'),
         ]);
 
@@ -195,6 +214,11 @@ class GroupController extends Controller
         $group->delete();
 
         return redirect()->route('groups.index')->with('success', 'Group deleted.');
+    }
+
+    private function discordConfigured(): bool
+    {
+        return config('groups.discord_notifications', false);
     }
 
     private function matrixConfigured(): bool

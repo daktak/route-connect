@@ -20,19 +20,21 @@ class SendDiscordMessage implements ShouldQueue
 
     public ?bool $enabled = null;
 
-    public function __construct(public string $content)
+    public function __construct(public string $content, public ?string $webhookUrl = null)
     {
-        $this->enabled = (string) config('services.discord.webhook_url') !== '';
+        $this->enabled = ($this->webhookUrl ?: (string) config('services.discord.webhook_url')) !== '';
         $this->afterCommit();
     }
 
     public function handle(DiscordService $discord): void
     {
-        if ($this->enabled === false || (string) config('services.discord.webhook_url') === '') {
+        $webhookUrl = $this->webhookUrl ?: (string) config('services.discord.webhook_url');
+
+        if ($this->enabled === false || $webhookUrl === '') {
             return;
         }
 
-        if (! $discord->post($this->content)) {
+        if (! $discord->post($this->content, $webhookUrl)) {
             throw new RuntimeException('Failed to post Discord message');
         }
     }

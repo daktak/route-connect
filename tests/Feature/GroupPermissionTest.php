@@ -116,6 +116,7 @@ class GroupPermissionTest extends TestCase
             'services.matrix.username' => '@bot:example.com',
             'services.matrix.password' => 'secret',
             'services.matrix.room_ids' => [],
+            'groups.matrix_notifications' => true,
         ]);
 
         $this->actingAs($admin)

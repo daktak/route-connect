@@ -18,7 +18,7 @@ A Laravel web application for cyclists to share routes, discover rides, and coor
 - **Group Ride Discovery** - Group Rides is the default landing page; filter by status (upcoming/past/all) and date range, defaulting to upcoming rides.
 - **Meeting Point Picker** - Click the map to set a ride meeting point, with reverse-geocoded place names.
 - **Weather & Air Quality** - Open-Meteo forecasts for upcoming rides.
-- **Notifications** - In-app ride changes, cancellations, joins, reminders, comments, replies, group invitations, and ride invitations (database channel). Global Discord/Matrix broadcasts are for open/public events; groups can configure a Matrix room with `group` or `group_and_open`.
+- **Notifications** - In-app ride changes, cancellations, joins, reminders, comments, replies, group invitations, and ride invitations (database channel). Global Discord/Matrix broadcasts are for open/public events. Groups can configure Matrix rooms and/or Discord webhooks with `group` or `group_and_open` modes and per-event toggles.
 - **Admin User Management** - Users listed in `ADMIN_EMAILS` can view, edit, and delete other users.
 
 > **Notifications:** the profile form stores `email_notifications` and `telegram_chat_id` preferences, but only the in-app `database` channel is delivered today. Email/Telegram delivery is not yet implemented.
@@ -276,6 +276,9 @@ to the signed-in user (`users.route_filters`, `users.route_view_mode`) through
 - Non-members may create invite-only rides only when `ALLOW_NONMEMBER_INVITE_ONLY_RIDES=true`.
 - `show_group_name_to_nonmembers` controls whether the group name appears in the All groups list.
 - Groups can configure `matrix_room_id` and `matrix_notifications_mode` (`group` / `group_and_open`). Group Matrix posting requires `MATRIX_HOMESERVER_URL`, `MATRIX_USERNAME`, and `MATRIX_PASSWORD`.
+- Groups can configure `discord_webhook_url` and `discord_notifications_mode` when `GROUP_DISCORD_NOTIFICATIONS_ENABLED=true`. The webhook is encrypted at rest and visible only to group admins.
+- Group notification toggles cover ride creation, ride joins, ride changes, ride cancellation, reminders, and comments. When a channel is `group_and_open`, an additional **Open rides** toggle controls whether open ride events are also sent to the group channel.
+- Notification toggles are shared across configured group channels: one enabled event sends to every configured group Discord/Matrix channel.
 
 ### Group Ride Versioning & Voting
 When the organizer changes **route** or **date**:

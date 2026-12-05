@@ -328,14 +328,42 @@ class RbacTest extends TestCase
         $this->actingAs($admin)
             ->get(route('groups.edit', $group))
             ->assertOk()
-            ->assertDontSee('Discord webhook URL');
+            ->assertDontSee('Discord webhook URL')
+            ->assertDontSee('Group notifications');
 
         config(['groups.discord_notifications' => true]);
 
         $this->actingAs($admin)
             ->get(route('groups.edit', $group))
             ->assertOk()
-            ->assertSee('Discord webhook URL');
+            ->assertSee('Discord webhook URL')
+            ->assertSee('Group notifications')
+            ->assertSee('Ride created');
+    }
+
+    public function test_group_admin_can_update_notification_toggles(): void
+    {
+        $admin = User::factory()->create();
+        $group = $this->makeGroup($admin, 'Notification Toggles');
+
+        config([
+            'groups.discord_notifications' => true,
+            'groups.matrix_notifications' => false,
+        ]);
+
+        $this->actingAs($admin)->put(route('groups.update', $group), [
+            'name' => $group->name,
+            'slug' => $group->slug,
+            'discord_notifications_mode' => 'group',
+            'notification_settings_submitted' => 1,
+            'notification_settings' => [
+                GroupNotificationEvents::RIDE_CREATED => 0,
+                GroupNotificationEvents::RIDE_JOINED => 1,
+            ],
+        ])->assertRedirect(route('groups.show', $group));
+
+        $this->assertDatabaseHas('group_notification_settings', ['group_id' => $group->id, 'event' => GroupNotificationEvents::RIDE_CREATED, 'enabled' => false]);
+        $this->assertDatabaseHas('group_notification_settings', ['group_id' => $group->id, 'event' => GroupNotificationEvents::RIDE_JOINED, 'enabled' => true]);
     }
 
     public function test_groups_disabled_denies_group_permissions(): void

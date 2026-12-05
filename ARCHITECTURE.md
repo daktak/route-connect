@@ -96,6 +96,10 @@ Cycling Routes Web Application - A Laravel 13 application for submitting, discov
 **group_invitations** - Existing-user group invitations
 - id, group_id, user_id, role_id (not null), invited_by, token, expires_at, accepted_at, declined_at, timestamps
 
+**group_notification_settings** - Per-group event toggles
+- id, group_id, event, enabled, timestamps; unique(group_id,event)
+- events: ride_created, ride_joined, ride_changed, ride_cancelled, ride_reminder, comments, open_rides
+
 **roles** / **permissions** / **role_permissions** / **user_roles** / **group_permissions** - RBAC
 - app roles `app_admin`, `user`; group roles `member`, `admin`
 - group permissions `allow_route_comments`, `allow_route_ratings`, `allow_group_ride_creation`, `allow_group_route_creation`
@@ -250,7 +254,7 @@ Ride Created (v1) → Users Join (stored with v1)
 | GroupInvitationSent | Group admin invites existing user | Notify invited user |
 | RideInvited | Organizer/group admin invites user | Notify invited user |
 
-Global Discord/Matrix broadcasts are sent only for open/public events. In-app targeted notifications remain. Groups can configure `matrix_room_id` + `matrix_notifications_mode=group|group_and_open`.
+Global Discord/Matrix broadcasts are sent only for open/public events. In-app targeted notifications remain. Groups can configure `matrix_room_id` + `matrix_notifications_mode=group|group_and_open` and/or `discord_webhook_url` + `discord_notifications_mode=group|group_and_open`. `group_notification_settings` toggles individual events; `open_rides` applies only when a channel mode is `group_and_open`. `GROUP_DISCORD_NOTIFICATIONS_ENABLED` gates group Discord settings.
 
 Notifications are delivered in-app and processed through the database queue (`QUEUE_CONNECTION=database`). GPX parsing is performed synchronously by the `GpxParser` service.
 

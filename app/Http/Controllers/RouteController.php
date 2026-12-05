@@ -24,7 +24,7 @@ class RouteController extends Controller
         }
 
         $query = Route::visibleTo(Auth::user())
-            ->with(['user', 'features', 'avgRatingModel', 'upcomingRides'])
+            ->with(['user', 'features', 'avgRatingModel', 'upcomingRides', 'group'])
             ->withCount(['ratings', 'comments']);
 
         // Search
@@ -281,6 +281,7 @@ class RouteController extends Controller
 
         $route->load([
             'user',
+            'group',
             'features',
             'avgRatingModel',
             'ratings' => fn ($q) => $q->where('user_id', Auth::id()),

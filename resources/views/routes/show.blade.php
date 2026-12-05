@@ -4,6 +4,9 @@
             <div>
                 <h1 class="text-3xl font-bold text-gray-900 dark:text-gray-100">{{ $route->name }}</h1>
                 <p class="text-gray-600 dark:text-gray-400 mt-1">by <a href="#" class="font-medium hover:underline">{{ $route->user->name }}</a> • {{ $route->created_at->diffForHumans() }}</p>
+                @if($route->group)
+                    <p class="text-gray-600 dark:text-gray-400 mt-1">Group: <a href="{{ route('groups.show', $route->group) }}" class="font-medium hover:underline">{{ $route->group->name }}</a></p>
+                @endif
             </div>
             @auth
                 @can('update', $route)

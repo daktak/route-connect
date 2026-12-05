@@ -47,24 +47,25 @@
                         <input type="number" name="estimated_time_min" value="{{ old('estimated_time_min', $route->estimated_time_min) }}" min="1" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent">
                     </div>
 
-                    <div>
-                        <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Visibility</label>
-                        <select name="visibility" class="w-full px-3 py-2 border border-gray-300 rounded-lg">
-                            <option value="public" @selected(old('visibility', $route->visibility ?? ($route->is_public ? 'public' : 'private')) === 'public')>Public</option>
-                            <option value="private" @selected(old('visibility', $route->visibility ?? 'private') === 'private')>Private</option>
-                            <option value="group" @selected(old('visibility', $route->visibility ?? 'public') === 'group')>Group only</option>
-                        </select>
-                    </div>
-                    <div>
-                        <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Group</label>
-                        <select name="group_id" class="w-full px-3 py-2 border border-gray-300 rounded-lg">
-                            <option value="">No group</option>
-                            @if(config('groups.enabled', true) && auth()->check())
-                                @foreach(auth()->user()->groups()->get() as $group)
-                                    <option value="{{ $group->id }}" @selected(old('group_id', $route->group_id) == $group->id)>{{ $group->name }}</option>
-                                @endforeach
-                            @endif
-                        </select>
+                    <div x-data="{ visibility: '{{ old('visibility', $route->visibility === 'group' ? 'group' : 'public') }}' }">
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Visibility</label>
+                            <select name="visibility" x-model="visibility" class="w-full px-3 py-2 border border-gray-300 rounded-lg">
+                                <option value="public">Public</option>
+                                <option value="group">Group only</option>
+                            </select>
+                        </div>
+                        <div class="mt-4" x-show="visibility === 'group'" x-cloak>
+                            <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Group</label>
+                            <select name="group_id" class="w-full px-3 py-2 border border-gray-300 rounded-lg">
+                                <option value="">Select group</option>
+                                @if(config('groups.enabled', true) && auth()->check())
+                                    @foreach(auth()->user()->groups()->get() as $group)
+                                        <option value="{{ $group->id }}" @selected(old('group_id', $route->group_id) == $group->id)>{{ $group->name }}</option>
+                                    @endforeach
+                                @endif
+                            </select>
+                        </div>
                     </div>
                 </div>
             </div>

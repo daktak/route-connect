@@ -161,6 +161,9 @@
 
                                 <div class="p-4">
                                     <h3 class="font-semibold text-gray-900 dark:text-gray-100 mb-1 line-clamp-1">{{ $route->name }}</h3>
+                                    @if($route->group)
+                                        <p class="text-sm text-gray-500 mb-2">Group: <a href="{{ route('groups.show', $route->group) }}" class="text-primary hover:underline">{{ $route->group->name }}</a></p>
+                                    @endif
                                     <p class="text-sm text-gray-500 mb-3 line-clamp-2 whitespace-pre-line">{{ $route->description }}</p>
 
                                     <div class="flex flex-wrap items-center gap-3 text-sm text-gray-600 dark:text-gray-400 mb-3">
@@ -209,6 +212,9 @@
 
                                 <div class="flex-1 min-w-0">
                                     <h3 class="font-medium text-gray-900 dark:text-gray-100 truncate">{{ $route->name }}</h3>
+                                    @if($route->group)
+                                        <p class="text-sm text-gray-500">Group: <a href="{{ route('groups.show', $route->group) }}" class="text-primary hover:underline">{{ $route->group->name }}</a></p>
+                                    @endif
                                     <p class="text-sm text-gray-500 truncate">{{ $route->description }}</p>
                                     <div class="flex flex-wrap items-center gap-3 text-sm text-gray-600 dark:text-gray-400 mt-1">
                                         <span class="flex items-center gap-1">

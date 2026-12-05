@@ -88,13 +88,16 @@ Cycling Routes Web Application - A Laravel 13 application for submitting, discov
 - id, group_ride_id, user_id, invited_by, token, accepted_at, declined_at, timestamps
 
 **groups** - User groups/clubs
-- id, name, slug, description, created_by, matrix_room_id, matrix_notifications_mode, discord_webhook_url (encrypted), discord_notifications_mode, show_group_name_to_nonmembers, timestamps
+- id, name, slug, description, created_by, matrix_room_id, matrix_notifications_mode, discord_webhook_url (encrypted), discord_notifications_mode, show_group_name_to_nonmembers, join_policy, include_in_system_notifications, timestamps
 
 **group_members** - Membership + role
 - id, group_id, user_id, role_id (not null), joined_at, timestamps; unique(group_id,user_id); multiple groups per user
 
 **group_invitations** - Existing-user group invitations
 - id, group_id, user_id, role_id (not null), invited_by, token, expires_at, accepted_at, declined_at, timestamps
+
+**group_join_requests** - Requests to join groups
+- id, group_id, user_id, status pending/approved/declined, message, reviewed_by, reviewed_at, timestamps
 
 **group_notification_settings** - Per-group event toggles
 - id, group_id, event, enabled, timestamps; unique(group_id,event)
@@ -162,7 +165,7 @@ Ride Created (v1) → Users Join (stored with v1)
 - RidePolicy: organizer/group admin edit/delete; grouped rides require `group_ride.view`; joining uses `group_ride.join`; comments use `RideCommentPolicy`; app admin can manage
 - CommentPolicy / RideCommentPolicy: author/app admin/group admin; visibility checked before edit/delete; group toggles and permissions gate creation
 - GroupPolicy: `group.view/update/delete`, `group.members.manage`, `group.roles.manage`, `group.invitations.manage`, `group.settings.update`, `group.matrix.update`
-- GroupMemberPolicy / GroupInvitationPolicy / RideInvitationPolicy
+- GroupMemberPolicy / GroupInvitationPolicy / RideInvitationPolicy; join policy `open`/`request`/`invite`, with hidden group names forcing invite-only
 - `GROUPS_ENABLED`, `ANYONE_CAN_CREATE_GROUPS`, `ALLOW_NONMEMBER_INVITE_ONLY_RIDES`
 - `matrix_notifications_mode` `group` / `group_and_open`
 - `discord_notifications_mode` `group` / `group_and_open`; `GROUP_DISCORD_NOTIFICATIONS_ENABLED`
@@ -254,6 +257,8 @@ Ride Created (v1) → Users Join (stored with v1)
 | RideReminder | Scheduled (hourly) | Notify attendees within `RIDE_REMINDER_HOURS` before a ride |
 | GroupInvitationSent | Group admin invites existing user | Notify invited user |
 | RideInvited | Organizer/group admin invites user | Notify invited user |
+| GroupJoinRequested | User requests to join group | Notify group admins in-app |
+| GroupJoinRequestApproved / Declined | Admin reviews request | Notify requester in-app |
 
 Global Discord/Matrix broadcasts are sent only for open/public events. In-app targeted notifications remain. Groups can configure `matrix_room_id` + `matrix_notifications_mode=group|group_and_open` and/or `discord_webhook_url` + `discord_notifications_mode=group|group_and_open`. `group_notification_settings` toggles individual events; `open_rides` applies only when a channel mode is `group_and_open`. `GROUP_DISCORD_NOTIFICATIONS_ENABLED` gates group Discord settings.
 

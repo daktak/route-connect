@@ -268,6 +268,8 @@ to the signed-in user (`users.route_filters`, `users.route_view_mode`) through
 - Group permissions: `allow_route_comments`, `allow_ride_comments`, `allow_route_ratings`, `allow_group_ride_creation`, `allow_group_route_creation`.
 - `role_permissions` grants capabilities; `group_permissions.allowed` gates group features.
 - Members can leave groups; the last group admin cannot leave, be removed, or be demoted.
+- Group join policy: `open` (immediate), `request` (admin approval), or `invite` (invitation only). If **Show group name to non-members** is unticked, the group is effectively invite-only.
+- Join requests are reviewed by group admins; request/approval/decline notifications are in-app per user only.
 - Non-members cannot open group details or group-owned routes/rides. App admins retain administrative access.
 - Group-owned routes/rides are member-restricted for normal users even when their stored visibility is `public`/`open`.
 - Route visibility in the UI: `public` or `group`. `private` remains a backend/legacy value.

@@ -19,6 +19,7 @@ use App\Models\Route;
 use App\Models\User;
 use App\Models\UserRole;
 use App\Notifications\GroupJoinRequestApproved;
+use App\Notifications\GroupJoinRequestDeclined;
 use App\Notifications\GroupJoinRequested;
 use App\Notifications\NewRideComment;
 use App\Notifications\RideCommentReply;
@@ -448,6 +449,58 @@ class RbacTest extends TestCase
         $this->assertTrue($group->isMember($user->fresh()));
         $this->assertSame('approved', $joinRequest->fresh()->status);
         Notification::assertSentTo($user, GroupJoinRequestApproved::class);
+    }
+
+    public function test_join_request_cannot_be_duplicated(): void
+    {
+        Notification::fake();
+
+        $admin = User::factory()->create();
+        $user = User::factory()->create();
+        $group = $this->makeGroup($admin, 'Duplicate Request Group');
+        $group->update(['join_policy' => 'request', 'show_group_name_to_nonmembers' => true]);
+
+        $this->actingAs($user)->post(route('groups.join-request', $group))->assertRedirect(route('groups.show', $group));
+        $this->actingAs($user)->post(route('groups.join-request', $group))->assertForbidden();
+
+        $this->assertSame(1, GroupJoinRequest::where('group_id', $group->id)->where('user_id', $user->id)->count());
+    }
+
+    public function test_declined_join_request_notifies_user_and_does_not_add_member(): void
+    {
+        Notification::fake();
+
+        $admin = User::factory()->create();
+        $user = User::factory()->create();
+        $group = $this->makeGroup($admin, 'Decline Request Group');
+        $joinRequest = GroupJoinRequest::create([
+            'group_id' => $group->id,
+            'user_id' => $user->id,
+            'status' => GroupJoinRequest::STATUS_PENDING,
+        ]);
+
+        $this->actingAs($admin)->post(route('groups.join-requests.decline', [$group, $joinRequest]))->assertRedirect();
+
+        $this->assertSame(GroupJoinRequest::STATUS_DECLINED, $joinRequest->fresh()->status);
+        $this->assertFalse($group->isMember($user->fresh()));
+        Notification::assertSentTo($user, GroupJoinRequestDeclined::class);
+    }
+
+    public function test_non_admin_cannot_review_join_requests(): void
+    {
+        $admin = User::factory()->create();
+        $member = User::factory()->create();
+        $user = User::factory()->create();
+        $group = $this->makeGroup($admin, 'Review Group');
+        $this->addMember($group, $member, 'member');
+        $joinRequest = GroupJoinRequest::create([
+            'group_id' => $group->id,
+            'user_id' => $user->id,
+            'status' => GroupJoinRequest::STATUS_PENDING,
+        ]);
+
+        $this->actingAs($member)->get(route('groups.join-requests.index', $group))->assertForbidden();
+        $this->actingAs($member)->post(route('groups.join-requests.approve', [$group, $joinRequest]))->assertForbidden();
     }
 
     public function test_hidden_group_name_forces_invite_only(): void

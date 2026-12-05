@@ -13,6 +13,7 @@ use App\Models\RideInvitation;
 use App\Models\Route;
 use App\Models\User;
 use App\Notifications\RideInvited;
+use App\Policies\RidePolicy;
 use App\Services\AirQualityService;
 use App\Services\GroupPermissionService;
 use App\Services\RecurrenceService;
@@ -189,6 +190,10 @@ class RideController extends Controller
 
         if ($visibility !== 'group' && $group) {
             abort_unless($groupPermissions->canCreateRide(Auth::user(), $group), 403, 'Ride creation is not allowed in this group.');
+        }
+
+        if ($group) {
+            abort_unless(app(RidePolicy::class)->createForGroup(Auth::user(), $group, $visibility), 403, 'Ride creation is not allowed in this group.');
         }
 
         $rideDateTime = $this->rideDateTime($request, $routeIds);
@@ -428,6 +433,10 @@ class RideController extends Controller
 
         if ($visibility !== 'group' && $group) {
             abort_unless($groupPermissions->canCreateRide(Auth::user(), $group), 403, 'Ride creation is not allowed in this group.');
+        }
+
+        if ($group) {
+            abort_unless(app(RidePolicy::class)->createForGroup(Auth::user(), $group, $visibility), 403, 'Ride creation is not allowed in this group.');
         }
 
         $rideDateTime = $this->rideDateTime($request, $routeIds);

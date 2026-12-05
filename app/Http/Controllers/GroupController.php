@@ -139,6 +139,8 @@ class GroupController extends Controller
     public function update(Request $request, Group $group)
     {
         $this->authorize('update', $group);
+        $this->authorize('updateSettings', $group);
+        $this->authorize('updateMatrix', $group);
 
         $request->validate([
             'name' => 'required|string|max:255',

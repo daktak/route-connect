@@ -49,6 +49,18 @@ class GroupPolicy
             && app(GroupPermissionService::class)->can($user, 'group.delete', $group);
     }
 
+    public function updateSettings(User $user, Group $group): bool
+    {
+        return config('groups.enabled', true)
+            && app(GroupPermissionService::class)->can($user, 'group.settings.update', $group);
+    }
+
+    public function updateMatrix(User $user, Group $group): bool
+    {
+        return config('groups.enabled', true)
+            && app(GroupPermissionService::class)->can($user, 'group.matrix.update', $group);
+    }
+
     public function manageMembers(User $user, Group $group): bool
     {
         return config('groups.enabled', true)

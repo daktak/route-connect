@@ -221,7 +221,7 @@ class GroupPermissionService
         }
 
         if ($ride->isInviteOnly()) {
-            return $ride->organizer_id === $user->id || $ride->isInvited($user->id) || $user->isAdmin();
+            return $ride->organizer_id === $user->id || $ride->isInvited($user->id) || $user->isAdmin() || ($ride->group && $ride->group->isAdmin($user));
         }
 
         return true;

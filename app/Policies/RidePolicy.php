@@ -73,6 +73,6 @@ class RidePolicy
 
     public function comment(User $user, GroupRide $ride): bool
     {
-        return $this->view($user, $ride);
+        return app(RideCommentPolicy::class)->create($user, $ride);
     }
 }

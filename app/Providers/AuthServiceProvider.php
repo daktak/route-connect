@@ -21,6 +21,7 @@ use App\Policies\RidePolicy;
 use App\Policies\RoutePolicy;
 use App\Policies\UserPolicy;
 use Illuminate\Foundation\Support\Providers\AuthServiceProvider as ServiceProvider;
+use Illuminate\Support\Facades\Gate;
 
 class AuthServiceProvider extends ServiceProvider
 {
@@ -39,5 +40,7 @@ class AuthServiceProvider extends ServiceProvider
     public function boot(): void
     {
         $this->registerPolicies();
+
+        Gate::before(fn ($user) => $user?->isAdmin() ? true : null);
     }
 }

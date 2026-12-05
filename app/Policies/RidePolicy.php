@@ -2,6 +2,7 @@
 
 namespace App\Policies;
 
+use App\Models\Group;
 use App\Models\GroupRide;
 use App\Models\User;
 use App\Services\GroupPermissionService;
@@ -29,26 +30,35 @@ class RidePolicy
         return true;
     }
 
+    public function createForGroup(User $user, Group $group, string $visibility = 'open'): bool
+    {
+        return app(GroupPermissionService::class)->canCreateRide($user, $group)
+            && $group->isMember($user)
+            && config('groups.enabled', true);
+    }
+
     public function update(User $user, GroupRide $ride): bool
     {
-        if ($ride->organizer_id === $user->id || $user->isAdmin()) {
+        if ($ride->organizer_id === $user->id || $user->isAdmin() || $user->hasPermission('group_ride.update')) {
             return true;
         }
 
         return $ride->group_id !== null
             && $ride->group
-            && $ride->group->isAdmin($user);
+            && $ride->group->isAdmin($user)
+            && app(GroupPermissionService::class)->can($user, 'group_ride.update', $ride->group);
     }
 
     public function delete(User $user, GroupRide $ride): bool
     {
-        if ($ride->organizer_id === $user->id || $user->isAdmin()) {
+        if ($ride->organizer_id === $user->id || $user->isAdmin() || $user->hasPermission('group_ride.delete')) {
             return true;
         }
 
         return $ride->group_id !== null
             && $ride->group
-            && $ride->group->isAdmin($user);
+            && $ride->group->isAdmin($user)
+            && app(GroupPermissionService::class)->can($user, 'group_ride.delete', $ride->group);
     }
 
     public function join(User $user, GroupRide $ride): bool

@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Events\CommentCreated;
 use App\Models\Route;
 use App\Models\RouteComment;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 
@@ -13,7 +14,15 @@ class CommentController extends Controller
     public function store(Request $request, Route $route)
     {
         $this->authorize('view', $route);
-        $this->authorize('comment', $route);
+
+        try {
+            $this->authorize('comment', $route);
+        } catch (AuthorizationException) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Group has disabled comments.',
+            ], 403);
+        }
 
         $request->validate([
             'content' => 'required|string|max:5000',

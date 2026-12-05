@@ -16,7 +16,7 @@ class CommentPolicy
 
     public function update(User $user, RouteComment $comment): bool
     {
-        if ($comment->user_id === $user->id || $user->isAdmin()) {
+        if ($comment->user_id === $user->id || $user->isAdmin() || $user->hasPermission('route.comment.update')) {
             return true;
         }
 
@@ -30,7 +30,7 @@ class CommentPolicy
 
     public function delete(User $user, RouteComment $comment): bool
     {
-        if ($comment->user_id === $user->id || $user->isAdmin()) {
+        if ($comment->user_id === $user->id || $user->isAdmin() || $user->hasPermission('route.comment.delete')) {
             return true;
         }
 

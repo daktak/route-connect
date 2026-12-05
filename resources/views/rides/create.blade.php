@@ -163,12 +163,12 @@
                         </div>
 
                         <div x-show="visibility === 'invite_only'" x-cloak>
-                            <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Invited users</label>
-                            <select name="invited_user_ids[]" multiple class="w-full px-3 py-2 border border-gray-300 rounded-lg">
-                                @foreach(auth()->user()->groups()->with('members.user')->get()->flatMap(fn ($group) => $group->members->pluck('user'))->filter()->unique('id') as $user)
-                                    <option value="{{ $user->id }}">{{ $user->name }}</option>
-                                @endforeach
-                            </select>
+                            <x-user-picker
+                                name="invited_user_ids[]"
+                                :users="$users"
+                                :selected="old('invited_user_ids', [])"
+                                label="Invited users"
+                            />
                         </div>
                     </div>
                 </div>

@@ -10,7 +10,7 @@ class RideInvitationPolicy
 {
     public function create(User $user, GroupRide $ride): bool
     {
-        if ($user->isAdmin()) {
+        if ($user->isAdmin() || $user->hasPermission('group_ride.invite')) {
             return true;
         }
 

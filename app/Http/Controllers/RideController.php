@@ -114,11 +114,15 @@ class RideController extends Controller
             )->values();
         }
 
-        return view('rides.create', compact('routes', 'selectedRouteIds', 'groups'));
+        $users = User::whereKeyNot(Auth::id())->orderBy('name')->get(['id', 'name', 'email']);
+
+        return view('rides.create', compact('routes', 'selectedRouteIds', 'groups', 'users'));
     }
 
     public function store(Request $request)
     {
+        $this->authorize('create', GroupRide::class);
+
         $request->validate([
             'route_ids' => 'required|array|min:1',
             'route_ids.*' => 'exists:routes,id',
@@ -353,7 +357,10 @@ class RideController extends Controller
             )->values();
         }
 
-        return view('rides.edit', compact('ride', 'routes', 'selectedRouteIds', 'groups'));
+        $users = User::whereKeyNot(Auth::id())->orderBy('name')->get(['id', 'name', 'email']);
+        $invitedUserIds = $ride->invitations()->pluck('user_id')->map(fn ($id) => (int) $id)->values()->all();
+
+        return view('rides.edit', compact('ride', 'routes', 'selectedRouteIds', 'groups', 'users', 'invitedUserIds'));
     }
 
     public function update(Request $request, GroupRide $ride)
@@ -373,6 +380,8 @@ class RideController extends Controller
             'status' => ['required', Rule::in(['planned', 'confirmed', 'cancelled', 'completed'])],
             'group_id' => 'nullable|integer|exists:groups,id',
             'visibility' => ['nullable', Rule::in(['open', 'group', 'invite_only'])],
+            'invited_user_ids' => 'nullable|array',
+            'invited_user_ids.*' => 'integer|exists:users,id',
             'meeting_points' => 'nullable|array|max:20',
             'meeting_points.*.id' => 'nullable|integer|exists:ride_meeting_points,id',
             'meeting_points.*.name' => 'nullable|string|max:255',
@@ -488,6 +497,9 @@ class RideController extends Controller
             }
         });
 
+        $invitedUserIds = array_values(array_unique(array_map('intval', $request->input('invited_user_ids', []))));
+        $this->syncRideInvitations($ride->fresh(), $invitedUserIds, Auth::id());
+
         if ($criticalChanged) {
             event(new RideChanged(
                 $ride,
@@ -576,6 +588,10 @@ class RideController extends Controller
 
     private function syncRideInvitations(GroupRide $ride, array $invitedUserIds, ?int $invitedBy): void
     {
+        $invitedUserIds = array_values(array_diff($invitedUserIds, [$invitedBy]));
+
+        $ride->invitations()->whereNotIn('user_id', $invitedUserIds ?: [0])->delete();
+
         foreach ($invitedUserIds as $userId) {
             if ($userId === $invitedBy) {
                 continue;

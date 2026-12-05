@@ -55,6 +55,15 @@ class User extends Authenticatable
         return $this->roles()->where('roles.slug', $slug)->exists();
     }
 
+    public function hasPermission(string $permission): bool
+    {
+        if ($this->isAdmin()) {
+            return true;
+        }
+
+        return $this->roles()->whereHas('permissions', fn ($query) => $query->where('permissions.slug', $permission))->exists();
+    }
+
     public function groups(): BelongsToMany
     {
         return $this->belongsToMany(Group::class, 'group_members')->withPivot(['role_id', 'joined_at'])->withTimestamps();

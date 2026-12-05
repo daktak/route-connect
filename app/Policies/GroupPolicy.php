@@ -4,6 +4,7 @@ namespace App\Policies;
 
 use App\Models\Group;
 use App\Models\User;
+use App\Services\GroupPermissionService;
 
 class GroupPolicy
 {
@@ -15,7 +16,7 @@ class GroupPolicy
     public function view(User $user, Group $group): bool
     {
         return config('groups.enabled', true)
-            && ($user->isAdmin() || $group->isMember($user));
+            && ($group->isMember($user) || app(GroupPermissionService::class)->can($user, 'group.view', $group));
     }
 
     public function viewMembers(User $user, Group $group): bool
@@ -38,22 +39,26 @@ class GroupPolicy
 
     public function update(User $user, Group $group): bool
     {
-        return config('groups.enabled', true) && ($user->isAdmin() || $group->isAdmin($user));
+        return config('groups.enabled', true)
+            && app(GroupPermissionService::class)->can($user, 'group.update', $group);
     }
 
     public function delete(User $user, Group $group): bool
     {
-        return config('groups.enabled', true) && ($user->isAdmin() || $group->isAdmin($user));
+        return config('groups.enabled', true)
+            && app(GroupPermissionService::class)->can($user, 'group.delete', $group);
     }
 
     public function manageMembers(User $user, Group $group): bool
     {
-        return config('groups.enabled', true) && ($user->isAdmin() || $group->isAdmin($user));
+        return config('groups.enabled', true)
+            && app(GroupPermissionService::class)->can($user, 'group.members.manage', $group);
     }
 
     public function manageInvitations(User $user, Group $group): bool
     {
-        return $this->manageMembers($user, $group);
+        return config('groups.enabled', true)
+            && app(GroupPermissionService::class)->can($user, 'group.invitations.manage', $group);
     }
 
     public function addMember(User $user, Group $group): bool
@@ -68,7 +73,8 @@ class GroupPolicy
 
     public function updateMemberRole(User $user, Group $group): bool
     {
-        return $this->manageMembers($user, $group);
+        return config('groups.enabled', true)
+            && app(GroupPermissionService::class)->can($user, 'group.roles.manage', $group);
     }
 
     public function viewAnyMembers(User $user, Group $group): bool

@@ -25,24 +25,26 @@ class RoutePolicy
 
     public function update(User $user, Route $route): bool
     {
-        if ($route->user_id === $user->id || $user->isAdmin()) {
+        if ($route->user_id === $user->id || $user->isAdmin() || $user->hasPermission('route.update')) {
             return true;
         }
 
         return $route->group_id !== null
             && $route->group
-            && $route->group->isAdmin($user);
+            && $route->group->isAdmin($user)
+            && app(GroupPermissionService::class)->can($user, 'route.update', $route->group);
     }
 
     public function delete(User $user, Route $route): bool
     {
-        if ($route->user_id === $user->id || $user->isAdmin()) {
+        if ($route->user_id === $user->id || $user->isAdmin() || $user->hasPermission('route.delete')) {
             return true;
         }
 
         return $route->group_id !== null
             && $route->group
-            && $route->group->isAdmin($user);
+            && $route->group->isAdmin($user)
+            && app(GroupPermissionService::class)->can($user, 'route.delete', $route->group);
     }
 
     public function download(?User $user, Route $route): bool

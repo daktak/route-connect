@@ -208,6 +208,18 @@
                                 <p class="mt-1 text-red-600 text-sm">{{ $message }}</p>
                             @enderror
                         </div>
+
+                        <div x-show="visibility === 'invite_only'" x-cloak>
+                            <x-user-picker
+                                name="invited_user_ids[]"
+                                :users="$users"
+                                :selected="old('invited_user_ids', $invitedUserIds)"
+                                label="Invited users"
+                            />
+                            @error('invited_user_ids')
+                                <p class="mt-1 text-red-600 text-sm">{{ $message }}</p>
+                            @enderror
+                        </div>
                     </div>
                 </div>
             </div>

@@ -198,6 +198,8 @@ class RouteController extends Controller
 
     public function store(Request $request)
     {
+        $this->authorize('create', Route::class);
+
         $request->validate([
             'gpx_file' => 'required|file|max:10240|extensions:gpx',
             'name' => 'required|string|max:255',

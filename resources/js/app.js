@@ -881,6 +881,35 @@ Alpine.data('routeRating', (initial = 0, url = '') => ({
     },
 }));
 
+Alpine.data('userPicker', (users = [], selected = [], name = 'invited_user_ids[]') => ({
+    users,
+    selected,
+    name,
+    search: '',
+    isSelected(id) {
+        return this.selected.includes(id);
+    },
+    toggle(id) {
+        if (this.isSelected(id)) {
+            this.selected = this.selected.filter((selectedId) => selectedId !== id);
+        } else {
+            this.selected = [...this.selected, id];
+        }
+    },
+    get filteredUsers() {
+        const query = this.search.trim().toLowerCase();
+        if (!query) return this.users;
+        return this.users.filter((user) =>
+            user.name.toLowerCase().includes(query) || user.email.toLowerCase().includes(query)
+        );
+    },
+    get selectedUsers() {
+        return this.selected
+            .map((id) => this.users.find((user) => user.id === id))
+            .filter((user) => user);
+    },
+}));
+
 // New top-level comment form
 Alpine.data('routeComments', (url = '') => ({
     content: '',
@@ -906,7 +935,8 @@ Alpine.data('routeComments', (url = '') => ({
                 window.location.reload();
                 return;
             }
-            alert('Failed to post comment');
+            const payload = await response.json().catch(() => null);
+            alert(payload?.message || 'Failed to post comment');
         } catch (e) {
             alert('An error occurred');
         }
@@ -1016,7 +1046,8 @@ Alpine.data('commentItem', () => ({
                 window.location.reload();
                 return;
             }
-            alert('Failed to post reply');
+            const payload = await response.json().catch(() => null);
+            alert(payload?.message || 'Failed to post reply');
         } catch (e) {
             alert('Failed to post reply');
         }

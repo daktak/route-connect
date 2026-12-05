@@ -19,14 +19,18 @@ class GroupPermissionService
         return $user->isAdmin() || $group->isAdmin($user);
     }
 
-    public function canInGroup(User $user, Group $group, string $permission): bool
+    public function can(?User $user, string $permission, ?Group $group = null): bool
     {
-        if (! config('groups.enabled', true)) {
+        if ($user === null) {
             return false;
         }
 
-        if ($user->isAdmin()) {
+        if ($user->isAdmin() || $user->hasPermission($permission)) {
             return true;
+        }
+
+        if (! $group || ! config('groups.enabled', true)) {
+            return false;
         }
 
         if ($group->isAdmin($user)) {
@@ -37,28 +41,29 @@ class GroupPermissionService
             return false;
         }
 
-        return $group->hasPermission($permission);
+        if ($group->hasPermission($permission)) {
+            return true;
+        }
+
+        return $group->members()
+            ->where('user_id', $user->id)
+            ->whereHas('role', fn ($role) => $role->whereHas('permissions', fn ($permissions) => $permissions->where('permissions.slug', $permission)))
+            ->exists();
+    }
+
+    public function canInGroup(User $user, Group $group, string $permission): bool
+    {
+        return $this->can($user, $permission, $group);
     }
 
     public function canCreateRide(User $user, ?Group $group): bool
     {
-        if (! config('groups.enabled', true)) {
-            return true;
-        }
-
-        if ($user->isAdmin()) {
-            return true;
-        }
-
         if (! $group) {
-            return true;
+            return $user->isAdmin() || $user->hasPermission('group_ride.create');
         }
 
-        if ($group->isAdmin($user)) {
-            return true;
-        }
-
-        return $group->isMember($user) && $group->hasPermission('allow_group_ride_creation');
+        return $this->can($user, 'allow_group_ride_creation', $group)
+            || $this->can($user, 'group_ride.create', $group);
     }
 
     public function canCreateGroupOnlyRide(User $user, Group $group): bool
@@ -72,19 +77,8 @@ class GroupPermissionService
             return true;
         }
 
-        if (! config('groups.enabled', true)) {
-            return false;
-        }
-
-        if ($user->isAdmin()) {
-            return true;
-        }
-
-        if ($group->isAdmin($user)) {
-            return true;
-        }
-
-        return $group->isMember($user) && $group->hasPermission('allow_group_route_creation');
+        return $this->can($user, 'allow_group_route_creation', $group)
+            || $this->can($user, 'route.create', $group);
     }
 
     public function canCreateGroupRoute(User $user, Group $group): bool
@@ -99,24 +93,15 @@ class GroupPermissionService
 
     public function canCommentOnRoute(User $user, Route $route): bool
     {
-        if ($user->isAdmin()) {
-            return true;
-        }
-
         if (! $this->canViewRoute($user, $route)) {
             return false;
         }
 
-        $group = $route->group;
-        if (! $group) {
+        if ($route->group_id === null) {
             return true;
         }
 
-        if ($group->isAdmin($user)) {
-            return true;
-        }
-
-        return $group->isMember($user) && $group->hasPermission('allow_route_comments');
+        return config('groups.enabled', true) && $this->can($user, 'allow_route_comments', $route->group);
     }
 
     public function canCreateRouteComment(User $user, Route $route): bool
@@ -126,24 +111,15 @@ class GroupPermissionService
 
     public function canRateRoute(User $user, Route $route): bool
     {
-        if ($user->isAdmin()) {
-            return true;
-        }
-
         if (! $this->canViewRoute($user, $route)) {
             return false;
         }
 
-        $group = $route->group;
-        if (! $group) {
+        if ($route->group_id === null) {
             return true;
         }
 
-        if ($group->isAdmin($user)) {
-            return true;
-        }
-
-        return $group->isMember($user) && $group->hasPermission('allow_route_ratings');
+        return config('groups.enabled', true) && $this->can($user, 'allow_route_ratings', $route->group);
     }
 
     public function canViewRoute(?User $user, Route $route): bool
@@ -155,7 +131,7 @@ class GroupPermissionService
         if ($route->group_id !== null) {
             $group = $route->group;
 
-            return $group && $user !== null && $group->isMember($user);
+            return config('groups.enabled', true) && $group && $user !== null && $group->isMember($user);
         }
 
         if ($route->user_id !== null && $route->user_id === $user?->id) {
@@ -185,7 +161,7 @@ class GroupPermissionService
         if ($ride->group_id !== null) {
             $group = $ride->group;
 
-            if (! $group || $user === null || ! $group->isMember($user)) {
+            if (! config('groups.enabled', true) || ! $group || $user === null || ! $group->isMember($user)) {
                 return false;
             }
 

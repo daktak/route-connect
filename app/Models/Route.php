@@ -101,10 +101,12 @@ class Route extends Model
             if ($user) {
                 $q->orWhere(fn ($q) => $q->where('routes.user_id', $user->id)->whereNull('routes.group_id'));
 
-                $q->orWhere(function ($q) use ($user) {
-                    $q->whereNotNull('routes.group_id')
-                        ->whereHas('group.members', fn ($m) => $m->where('user_id', $user->id));
-                });
+                if (config('groups.enabled', true)) {
+                    $q->orWhere(function ($q) use ($user) {
+                        $q->whereNotNull('routes.group_id')
+                            ->whereHas('group.members', fn ($m) => $m->where('user_id', $user->id));
+                    });
+                }
 
                 if ($user->isAdmin()) {
                     $q->orWhereRaw('1 = 1');

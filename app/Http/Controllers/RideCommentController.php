@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\GroupRide;
 use App\Models\RideComment;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 
@@ -12,7 +13,15 @@ class RideCommentController extends Controller
     public function store(Request $request, GroupRide $ride)
     {
         $this->authorize('view', $ride);
-        $this->authorize('create', [RideComment::class, $ride]);
+
+        try {
+            $this->authorize('create', [RideComment::class, $ride]);
+        } catch (AuthorizationException) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Group has disabled comments.',
+            ], 403);
+        }
 
         $request->validate([
             'content' => 'required|string|max:5000',

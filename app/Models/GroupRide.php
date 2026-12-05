@@ -312,11 +312,13 @@ class GroupRide extends Model
             if ($user) {
                 $q->orWhere(fn ($q) => $q->where('organizer_id', $user->id)->whereNull('group_rides.group_id'));
 
-                $q->orWhere(function ($q) use ($user) {
-                    $q->whereNotNull('group_id')
-                        ->whereNotIn('visibility', ['invite_only'])
-                        ->whereHas('group.members', fn ($m) => $m->where('user_id', $user->id));
-                });
+                if (config('groups.enabled', true)) {
+                    $q->orWhere(function ($q) use ($user) {
+                        $q->whereNotNull('group_id')
+                            ->whereNotIn('visibility', ['invite_only'])
+                            ->whereHas('group.members', fn ($m) => $m->where('user_id', $user->id));
+                    });
+                }
 
                 $q->orWhere(function ($q) use ($user) {
                     $q->where('visibility', 'invite_only')
@@ -324,15 +326,17 @@ class GroupRide extends Model
                         ->whereHas('invitations', fn ($i) => $i->where('user_id', $user->id));
                 });
 
-                $q->orWhere(function ($q) use ($user) {
-                    $q->where('visibility', 'invite_only')
-                        ->whereNotNull('group_id')
-                        ->whereHas('group.members', fn ($m) => $m->where('user_id', $user->id))
-                        ->where(fn ($q) => $q
-                            ->where('organizer_id', $user->id)
-                            ->orWhereHas('invitations', fn ($i) => $i->where('user_id', $user->id))
-                            ->orWhereHas('group.members', fn ($m) => $m->where('user_id', $user->id)->whereHas('role', fn ($r) => $r->where('slug', 'admin'))));
-                });
+                if (config('groups.enabled', true)) {
+                    $q->orWhere(function ($q) use ($user) {
+                        $q->where('visibility', 'invite_only')
+                            ->whereNotNull('group_id')
+                            ->whereHas('group.members', fn ($m) => $m->where('user_id', $user->id))
+                            ->where(fn ($q) => $q
+                                ->where('organizer_id', $user->id)
+                                ->orWhereHas('invitations', fn ($i) => $i->where('user_id', $user->id))
+                                ->orWhereHas('group.members', fn ($m) => $m->where('user_id', $user->id)->whereHas('role', fn ($r) => $r->where('slug', 'admin'))));
+                    });
+                }
 
                 if ($user->isAdmin()) {
                     $q->orWhereRaw('1 = 1');

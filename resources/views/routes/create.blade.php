@@ -79,7 +79,7 @@
                                 <select name="group_id" class="w-full px-3 py-2 border border-gray-300 rounded-lg">
                                     <option value="">Select group</option>
                                     @if(config('groups.enabled', true) && auth()->check())
-                                        @foreach(auth()->user()->groups()->get() as $group)
+                                        @foreach(auth()->user()->groups()->get()->filter(fn ($group) => app(\App\Services\GroupPermissionService::class)->canCreateRoute(auth()->user(), $group)) as $group)
                                             <option value="{{ $group->id }}">{{ $group->name }}</option>
                                         @endforeach
                                     @endif

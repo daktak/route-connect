@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Events\RideCommentCreated;
 use App\Models\GroupRide;
 use App\Models\RideComment;
 use App\Services\GroupPermissionService;
@@ -21,10 +22,10 @@ class RideCommentController extends Controller
         } catch (AuthorizationException $exception) {
             $group = $ride->group;
 
-            if ($group && ! app(GroupPermissionService::class)->can(Auth::user(), AppPermissions::ALLOW_ROUTE_COMMENTS, $group)) {
+            if ($group && ! app(GroupPermissionService::class)->can(Auth::user(), AppPermissions::ALLOW_RIDE_COMMENTS, $group)) {
                 return response()->json([
                     'success' => false,
-                    'message' => 'Group has disabled comments.',
+                    'message' => 'Group has disabled ride comments.',
                 ], 403);
             }
 
@@ -36,6 +37,11 @@ class RideCommentController extends Controller
             'parent_id' => 'nullable|exists:ride_comments,id',
         ]);
 
+        if ($request->filled('parent_id')) {
+            $parent = RideComment::find($request->parent_id);
+            abort_unless($parent && $parent->ride_id === $ride->id, 422, 'Invalid parent comment.');
+        }
+
         $comment = RideComment::create([
             'ride_id' => $ride->id,
             'user_id' => Auth::id(),
@@ -44,6 +50,8 @@ class RideCommentController extends Controller
         ]);
 
         $comment->load('user');
+
+        event(new RideCommentCreated($ride, $comment, Auth::user()));
 
         return response()->json([
             'success' => true,

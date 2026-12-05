@@ -25,6 +25,7 @@
         <section class="bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-gray-100 dark:border-gray-800 p-6">
             <h2 class="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-3">Permissions</h2>
             <p class="text-sm text-gray-600 dark:text-gray-400">Route comments: {{ $group->hasPermission('allow_route_comments') ? 'Allowed' : 'Not allowed' }}</p>
+            <p class="text-sm text-gray-600 dark:text-gray-400">Ride comments: {{ $group->hasPermission('allow_ride_comments') ? 'Allowed' : 'Not allowed' }}</p>
             <p class="text-sm text-gray-600 dark:text-gray-400">Route ratings: {{ $group->hasPermission('allow_route_ratings') ? 'Allowed' : 'Not allowed' }}</p>
             <p class="text-sm text-gray-600 dark:text-gray-400">Group ride creation: {{ $group->hasPermission('allow_group_ride_creation') ? 'Allowed' : 'Not allowed' }}</p>
             <p class="text-sm text-gray-600 dark:text-gray-400">Group route creation: {{ $group->hasPermission('allow_group_route_creation') ? 'Allowed' : 'Not allowed' }}</p>

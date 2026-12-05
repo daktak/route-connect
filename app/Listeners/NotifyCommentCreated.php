@@ -39,10 +39,10 @@ class NotifyCommentCreated
             ? "{$author->name} replied to a comment on"
             : "{$author->name} commented on";
 
-        $message = $action.' '.$this->link($route->name, route('routes.show', $route).'#comment-'.$comment->id).'.';
+        $message = $this->commentMessage($action, $route->name, route('routes.show', $route).'#comment-'.$comment->id, $comment->content);
 
         if ($route->isOpenEvent()) {
-            $this->sendToGlobal($message, 'comments');
+            $this->sendToGlobal($message, 'route_comments');
         }
 
         if ($route->group) {

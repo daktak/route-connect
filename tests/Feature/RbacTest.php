@@ -12,10 +12,13 @@ use App\Models\GroupPermission;
 use App\Models\GroupRide;
 use App\Models\Permission;
 use App\Models\RideAttendee;
+use App\Models\RideComment;
 use App\Models\Role;
 use App\Models\Route;
 use App\Models\User;
 use App\Models\UserRole;
+use App\Notifications\NewRideComment;
+use App\Notifications\RideCommentReply;
 use App\Policies\GroupPolicy;
 use App\Policies\RideCommentPolicy;
 use App\Policies\RidePolicy;
@@ -24,6 +27,7 @@ use App\Services\GroupNotificationService;
 use App\Services\GroupPermissionService;
 use App\Support\GroupNotificationEvents;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Str;
 use Tests\TestCase;
@@ -116,10 +120,10 @@ class RbacTest extends TestCase
             'status' => 'confirmed',
         ]);
 
-        $this->setPermission($group, 'allow_route_comments', true);
+        $this->setPermission($group, 'allow_ride_comments', true);
         $this->assertTrue(app(RideCommentPolicy::class)->create($member, $ride->fresh()));
 
-        $this->setPermission($group, 'allow_route_comments', false);
+        $this->setPermission($group, 'allow_ride_comments', false);
         $this->assertFalse(app(RideCommentPolicy::class)->create($member, $ride->fresh()));
     }
 
@@ -316,6 +320,48 @@ class RbacTest extends TestCase
         $service->send($group->fresh(), GroupNotificationEvents::RIDE_JOINED, 'discord', 'matrix', true);
         Queue::assertPushed(SendDiscordMessage::class, 1);
         Queue::assertPushed(SendMatrixMessage::class, 1);
+    }
+
+    public function test_ride_comment_notifies_relevant_users_with_body(): void
+    {
+        Queue::fake();
+        Notification::fake();
+
+        $organizer = User::factory()->create();
+        $parentUser = User::factory()->create();
+        $attendee = User::factory()->create();
+        $route = Route::create(['user_id' => $organizer->id, 'name' => 'Open Route', 'is_public' => true, 'visibility' => 'public']);
+        $ride = GroupRide::create([
+            'route_id' => $route->id,
+            'organizer_id' => $organizer->id,
+            'title' => 'Open Ride',
+            'ride_date' => now()->addDay(),
+            'status' => 'planned',
+            'version' => 1,
+            'visibility' => 'open',
+        ]);
+        RideAttendee::create([
+            'group_ride_id' => $ride->id,
+            'user_id' => $attendee->id,
+            'ride_version' => 1,
+            'status' => 'confirmed',
+        ]);
+        $parent = RideComment::create([
+            'ride_id' => $ride->id,
+            'user_id' => $parentUser->id,
+            'content' => 'Parent comment',
+        ]);
+
+        $this->actingAs($attendee)
+            ->postJson(route('rides.comments.store', $ride), ['content' => 'The pace was perfect.', 'parent_id' => $parent->id])
+            ->assertOk();
+
+        Notification::assertSentTo($parentUser, RideCommentReply::class);
+        Notification::assertSentTo($organizer, NewRideComment::class);
+        Notification::assertNotSentTo($attendee, NewRideComment::class);
+
+        Queue::assertPushed(SendDiscordMessage::class, fn ($job) => str_contains($job->content, '> The pace was perfect.'));
+        Queue::assertPushed(SendMatrixMessage::class, fn ($job) => str_contains($job->content, '> The pace was perfect.'));
     }
 
     public function test_group_discord_settings_follow_env_gate(): void

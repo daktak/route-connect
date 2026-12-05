@@ -98,11 +98,11 @@ Cycling Routes Web Application - A Laravel 13 application for submitting, discov
 
 **group_notification_settings** - Per-group event toggles
 - id, group_id, event, enabled, timestamps; unique(group_id,event)
-- events: ride_created, ride_joined, ride_changed, ride_cancelled, ride_reminder, comments, open_rides
+- events: ride_created, ride_joined, ride_changed, ride_cancelled, ride_reminder, route_comments, ride_comments, open_rides
 
 **roles** / **permissions** / **role_permissions** / **user_roles** / **group_permissions** - RBAC
 - app roles `app_admin`, `user`; group roles `member`, `admin`
-- group permissions `allow_route_comments`, `allow_route_ratings`, `allow_group_ride_creation`, `allow_group_route_creation`
+- group permissions `allow_route_comments`, `allow_ride_comments`, `allow_route_ratings`, `allow_group_ride_creation`, `allow_group_route_creation`
 - `group_permissions` references `permission_id` + `allowed`
 
 Route visibility:

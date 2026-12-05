@@ -25,7 +25,7 @@ class RideCommentPolicy
                 return true;
             }
 
-            if (! app(GroupPermissionService::class)->can($user, AppPermissions::ALLOW_ROUTE_COMMENTS, $ride->group)) {
+            if (! app(GroupPermissionService::class)->can($user, AppPermissions::ALLOW_RIDE_COMMENTS, $ride->group)) {
                 return false;
             }
 

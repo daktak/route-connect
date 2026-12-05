@@ -14,9 +14,13 @@ final class GroupNotificationEvents
 
     public const RIDE_REMINDER = 'ride_reminder';
 
-    public const COMMENTS = 'comments';
+    public const ROUTE_COMMENTS = 'route_comments';
+
+    public const RIDE_COMMENTS = 'ride_comments';
 
     public const OPEN_RIDES = 'open_rides';
+
+    public const COMMENTS = self::ROUTE_COMMENTS;
 
     public static function all(): array
     {
@@ -26,7 +30,8 @@ final class GroupNotificationEvents
             self::RIDE_CHANGED,
             self::RIDE_CANCELLED,
             self::RIDE_REMINDER,
-            self::COMMENTS,
+            self::ROUTE_COMMENTS,
+            self::RIDE_COMMENTS,
             self::OPEN_RIDES,
         ];
     }
@@ -39,7 +44,8 @@ final class GroupNotificationEvents
             self::RIDE_CHANGED => 'Ride changes',
             self::RIDE_CANCELLED => 'Ride cancellation',
             self::RIDE_REMINDER => 'Ride reminders',
-            self::COMMENTS => 'Comments',
+            self::ROUTE_COMMENTS => 'Route comments',
+            self::RIDE_COMMENTS => 'Ride comments',
             self::OPEN_RIDES => 'Open rides',
         ];
     }

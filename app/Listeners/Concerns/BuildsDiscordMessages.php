@@ -6,6 +6,7 @@ use App\Jobs\SendDiscordMessage;
 use App\Jobs\SendMatrixMessage;
 use App\Models\Group;
 use App\Models\GroupRide;
+use Illuminate\Support\Str;
 
 trait BuildsDiscordMessages
 {
@@ -35,6 +36,15 @@ trait BuildsDiscordMessages
         $value = str_replace(["\r", "\n"], ' ', $value);
 
         return str_replace(['\\', '[', ']'], ['\\\\', '\[', '\]'], $value);
+    }
+
+    protected function commentMessage(string $action, string $title, string $url, string $body): string
+    {
+        $body = trim((string) preg_replace('/\s+/', ' ', $body));
+        $body = str_replace(['@everyone', '@here'], ['@ everyone', '@ here'], $body);
+        $body = Str::limit($body, 1500);
+
+        return $action.' '.$this->link($title, $url).":\n> ".$body;
     }
 
     protected function sendToDiscord(string $content): void

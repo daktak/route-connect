@@ -22,6 +22,7 @@
             <fieldset class="space-y-2">
                 <legend class="text-sm font-medium text-gray-700 dark:text-gray-300">Permissions</legend>
                 <label class="flex items-center gap-2"><input type="checkbox" name="allow_route_comments" value="1" @checked(old('allow_route_comments', $group->hasPermission('allow_route_comments')))> Route comments</label>
+                <label class="flex items-center gap-2"><input type="checkbox" name="allow_ride_comments" value="1" @checked(old('allow_ride_comments', $group->hasPermission('allow_ride_comments')))> Ride comments</label>
                 <label class="flex items-center gap-2"><input type="checkbox" name="allow_route_ratings" value="1" @checked(old('allow_route_ratings', $group->hasPermission('allow_route_ratings')))> Route ratings</label>
                 <label class="flex items-center gap-2"><input type="checkbox" name="allow_group_ride_creation" value="1" @checked(old('allow_group_ride_creation', $group->hasPermission('allow_group_ride_creation')))> Group ride creation</label>
                 <label class="flex items-center gap-2"><input type="checkbox" name="allow_group_route_creation" value="1" @checked(old('allow_group_route_creation', $group->hasPermission('allow_group_route_creation')))> Group route creation</label>

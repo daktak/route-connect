@@ -196,6 +196,7 @@ class GroupController extends Controller
 
         $this->setPermission($group->id, 'allow_route_comments', $request->boolean('allow_route_comments'));
         $this->setPermission($group->id, 'allow_route_ratings', $request->boolean('allow_route_ratings'));
+        $this->setPermission($group->id, 'allow_ride_comments', $request->boolean('allow_ride_comments'));
         $this->setPermission($group->id, 'allow_group_ride_creation', $request->boolean('allow_group_ride_creation'));
         $this->setPermission($group->id, 'allow_group_route_creation', $request->boolean('allow_group_route_creation'));
 
@@ -271,7 +272,7 @@ class GroupController extends Controller
     private function seedDefaultPermissions(int $groupId): void
     {
         $permissionIds = Permission::whereIn('slug', [
-            'allow_route_comments', 'allow_route_ratings', 'allow_group_ride_creation', 'allow_group_route_creation',
+            'allow_route_comments', 'allow_ride_comments', 'allow_route_ratings', 'allow_group_ride_creation', 'allow_group_route_creation',
         ])->pluck('id');
 
         foreach ($permissionIds as $permissionId) {

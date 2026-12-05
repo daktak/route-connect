@@ -58,6 +58,8 @@ final class AppPermissions
 
     public const ALLOW_ROUTE_COMMENTS = 'allow_route_comments';
 
+    public const ALLOW_RIDE_COMMENTS = 'allow_ride_comments';
+
     public const ALLOW_ROUTE_RATINGS = 'allow_route_ratings';
 
     public const ALLOW_GROUP_RIDE_CREATION = 'allow_group_ride_creation';

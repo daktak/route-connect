@@ -7,6 +7,7 @@ use App\Models\RouteComment;
 use App\Models\User;
 use Illuminate\Bus\Queueable;
 use Illuminate\Notifications\Notification;
+use Illuminate\Support\Str;
 
 class NewComment extends Notification
 {
@@ -26,7 +27,8 @@ class NewComment extends Notification
             'route_id' => $this->route->id,
             'comment_id' => $this->comment->id,
             'title' => $this->route->name,
-            'message' => "{$this->author->name} commented on \"{$this->route->name}\"",
+            'comment_body' => $this->comment->content,
+            'message' => "{$this->author->name} commented on \"{$this->route->name}\": ".Str::limit(preg_replace('/\s+/', ' ', trim($this->comment->content)), 120),
             'url' => route('routes.show', $this->route).'#comment-'.$this->comment->id,
         ];
     }

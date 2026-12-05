@@ -22,7 +22,8 @@ return [
         'ride_changed' => (bool) env('NOTIFY_OPEN_RIDE_CHANGED', true),
         'ride_cancelled' => (bool) env('NOTIFY_OPEN_RIDE_CANCELLED', true),
         'ride_reminder' => (bool) env('NOTIFY_OPEN_RIDE_REMINDER', true),
-        'comments' => (bool) env('NOTIFY_OPEN_COMMENTS', true),
+        'route_comments' => (bool) env('NOTIFY_OPEN_ROUTE_COMMENTS', env('NOTIFY_OPEN_COMMENTS', true)),
+        'ride_comments' => (bool) env('NOTIFY_OPEN_RIDE_COMMENTS', true),
     ],
 
 ];

@@ -265,7 +265,7 @@ to the signed-in user (`users.route_filters`, `users.route_view_mode`) through
 - Group roles: `member`, `admin` (`group_members.role_id`).
 - Users can belong to multiple groups and administer multiple groups.
 - Group admins manage members/invitations and configure group permissions.
-- Group permissions: `allow_route_comments`, `allow_route_ratings`, `allow_group_ride_creation`, `allow_group_route_creation`.
+- Group permissions: `allow_route_comments`, `allow_ride_comments`, `allow_route_ratings`, `allow_group_ride_creation`, `allow_group_route_creation`.
 - `role_permissions` grants capabilities; `group_permissions.allowed` gates group features.
 - Members can leave groups; the last group admin cannot leave, be removed, or be demoted.
 - Non-members cannot open group details or group-owned routes/rides. App admins retain administrative access.
@@ -277,7 +277,7 @@ to the signed-in user (`users.route_filters`, `users.route_view_mode`) through
 - `show_group_name_to_nonmembers` controls whether the group name appears in the All groups list.
 - Groups can configure `matrix_room_id` and `matrix_notifications_mode` (`group` / `group_and_open`). Group Matrix posting requires `MATRIX_HOMESERVER_URL`, `MATRIX_USERNAME`, and `MATRIX_PASSWORD`.
 - Groups can configure `discord_webhook_url` and `discord_notifications_mode` when `GROUP_DISCORD_NOTIFICATIONS_ENABLED=true`. The webhook is encrypted at rest and visible only to group admins.
-- Group notification toggles cover ride creation, ride joins, ride changes, ride cancellation, reminders, and comments. When a channel is `group_and_open`, an additional **Open rides** toggle controls whether open ride events are also sent to the group channel.
+- Group notification toggles cover ride creation, ride joins, ride changes, ride cancellation, reminders, route comments, and ride comments. When a channel is `group_and_open`, an additional **Open rides** toggle controls whether open ride events are also sent to the group channel.
 - Notification toggles are shared across configured group channels: one enabled event sends to every configured group Discord/Matrix channel.
 
 ### Group Ride Versioning & Voting
@@ -335,7 +335,7 @@ controller — **not** database columns.
 | `MATRIX_ROOM_IDS` | Comma-separated global Matrix room IDs | empty |
 | `NOTIFY_OPEN_RIDE_CREATED` / `NOTIFY_OPEN_RIDE_JOINED` / `NOTIFY_OPEN_RIDE_LEFT` | Site-wide open ride notifications | `true` |
 | `NOTIFY_OPEN_RIDE_CHANGED` / `NOTIFY_OPEN_RIDE_CANCELLED` / `NOTIFY_OPEN_RIDE_REMINDER` | Site-wide open ride notifications | `true` |
-| `NOTIFY_OPEN_COMMENTS` | Site-wide open route comment notifications | `true` |
+| `NOTIFY_OPEN_ROUTE_COMMENTS` / `NOTIFY_OPEN_RIDE_COMMENTS` | Site-wide open route/ride comment notifications; legacy `NOTIFY_OPEN_COMMENTS` remains a route-comment fallback | `true` |
 
 ## License
 

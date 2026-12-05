@@ -77,6 +77,17 @@
                     <p class="text-xs text-gray-500">Open rides only applies when a channel is set to Group + open.</p>
                 </fieldset>
             @endif
+            @if($systemNotificationsConfigured)
+                <div class="border-t border-gray-100 dark:border-gray-800 pt-4">
+                    <label class="flex items-start gap-2 text-sm text-gray-700 dark:text-gray-300">
+                        <input type="checkbox" name="include_in_system_notifications" value="1" @checked(old('include_in_system_notifications', $group->include_in_system_notifications))>
+                        <span>
+                            Also send group notifications to site-wide Discord/Matrix
+                            <span class="block text-xs text-amber-600">Group-only content may become visible in site-wide rooms.</span>
+                        </span>
+                    </label>
+                </div>
+            @endif
             <button type="submit" class="px-4 py-2 bg-primary text-white rounded-lg font-medium hover:bg-primary-hover">Save</button>
         </form>
 

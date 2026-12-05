@@ -364,6 +364,54 @@ class RbacTest extends TestCase
         Queue::assertPushed(SendMatrixMessage::class, fn ($job) => str_contains($job->content, '> The pace was perfect.'));
     }
 
+    public function test_group_can_forward_group_events_to_system_channels(): void
+    {
+        Queue::fake();
+
+        $admin = User::factory()->create();
+        $group = $this->makeGroup($admin, 'System Forwarding');
+        $group->update([
+            'discord_webhook_url' => 'https://discord.com/api/webhooks/group/token',
+            'matrix_room_id' => '!group:example.com',
+            'include_in_system_notifications' => true,
+        ]);
+
+        config([
+            'groups.enabled' => true,
+            'groups.discord_notifications' => true,
+            'groups.matrix_notifications' => true,
+            'services.discord.webhook_url' => 'https://discord.com/api/webhooks/system/token',
+            'services.matrix.homeserver_url' => 'https://matrix.example.com',
+            'services.matrix.username' => '@bot:example.com',
+            'services.matrix.password' => 'secret',
+            'services.matrix.room_ids' => ['!system:example.com'],
+        ]);
+
+        $service = app(GroupNotificationService::class);
+        $service->send($group->fresh(), GroupNotificationEvents::RIDE_CREATED, 'discord', 'matrix');
+
+        Queue::assertPushed(SendDiscordMessage::class, fn ($job) => $job->webhookUrl === 'https://discord.com/api/webhooks/group/token');
+        Queue::assertPushed(SendDiscordMessage::class, fn ($job) => $job->webhookUrl === null);
+        Queue::assertPushed(SendMatrixMessage::class, fn ($job) => $job->roomIds === ['!group:example.com']);
+        Queue::assertPushed(SendMatrixMessage::class, fn ($job) => $job->roomIds === null);
+    }
+
+    public function test_system_notification_toggle_is_visible_without_group_channels(): void
+    {
+        $admin = User::factory()->create();
+        $group = $this->makeGroup($admin, 'System Only');
+
+        config([
+            'services.discord.webhook_url' => 'https://discord.com/api/webhooks/system/token',
+            'services.matrix.room_ids' => [],
+        ]);
+
+        $this->actingAs($admin)
+            ->get(route('groups.edit', $group))
+            ->assertOk()
+            ->assertSee('Also send group notifications to site-wide Discord/Matrix');
+    }
+
     public function test_group_discord_settings_follow_env_gate(): void
     {
         $admin = User::factory()->create();

@@ -27,6 +27,26 @@ class GroupNotificationService
 
         $this->sendDiscord($group, $discordMessage, $openEvent);
         $this->sendMatrix($group, $matrixMessage, $openEvent);
+
+        if (! $openEvent && $group->forwardsToSystemNotifications()) {
+            $this->sendToSystem($discordMessage, $matrixMessage);
+        }
+    }
+
+    private function sendToSystem(string $discordMessage, string $matrixMessage): void
+    {
+        if (trim((string) config('services.discord.webhook_url')) !== '') {
+            SendDiscordMessage::dispatch($discordMessage);
+        }
+
+        $matrixRooms = (array) config('services.matrix.room_ids', []);
+        $matrixConfigured = trim((string) config('services.matrix.homeserver_url')) !== ''
+            && trim((string) config('services.matrix.username')) !== ''
+            && trim((string) config('services.matrix.password')) !== '';
+
+        if ($matrixConfigured && $matrixRooms !== []) {
+            SendMatrixMessage::dispatch($matrixMessage);
+        }
     }
 
     private function sendDiscord(Group $group, string $message, bool $openEvent): void

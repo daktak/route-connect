@@ -10,12 +10,13 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 class Group extends Model
 {
     protected $fillable = [
-        'name', 'slug', 'description', 'created_by', 'matrix_room_id', 'matrix_notifications_mode', 'show_group_name_to_nonmembers', 'discord_webhook_url', 'discord_notifications_mode',
+        'name', 'slug', 'description', 'created_by', 'matrix_room_id', 'matrix_notifications_mode', 'show_group_name_to_nonmembers', 'discord_webhook_url', 'discord_notifications_mode', 'include_in_system_notifications',
     ];
 
     protected $casts = [
         'discord_webhook_url' => 'encrypted',
         'show_group_name_to_nonmembers' => 'boolean',
+        'include_in_system_notifications' => 'boolean',
     ];
 
     public function creator(): BelongsTo
@@ -65,6 +66,12 @@ class Group extends Model
     public function hasConfiguredNotificationChannel(): bool
     {
         return (bool) $this->discord_webhook_url || (bool) $this->matrix_room_id;
+    }
+
+    public function forwardsToSystemNotifications(): bool
+    {
+        return config('groups.enabled', true)
+            && (bool) $this->include_in_system_notifications;
     }
 
     public function routes(): HasMany

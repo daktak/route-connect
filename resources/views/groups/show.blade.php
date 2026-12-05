@@ -41,6 +41,9 @@
             @if($isAdmin && $discordNotificationsAvailable)
                 <p class="text-sm text-gray-600 dark:text-gray-400">Discord notifications: {{ $group->discordNotificationsMode() }}</p>
             @endif
+            @if($isAdmin && $systemNotificationsConfigured)
+                <p class="text-sm text-gray-600 dark:text-gray-400 mt-2">System-wide forwarding: {{ $group->forwardsToSystemNotifications() ? 'On' : 'Off' }}</p>
+            @endif
         </section>
 
         @if($isMember)

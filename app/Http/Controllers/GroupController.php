@@ -126,8 +126,9 @@ class GroupController extends Controller
         $discordConfigured = $this->discordConfigured();
         $matrixNotificationsAvailable = $this->matrixNotificationsAvailable($group);
         $discordNotificationsAvailable = $this->discordNotificationsAvailable($group);
+        $systemNotificationsConfigured = $this->systemNotificationsConfigured();
 
-        return view('groups.show', compact('group', 'isMember', 'isAdmin', 'routes', 'rides', 'matrixConfigured', 'discordConfigured', 'matrixNotificationsAvailable', 'discordNotificationsAvailable'));
+        return view('groups.show', compact('group', 'isMember', 'isAdmin', 'routes', 'rides', 'matrixConfigured', 'discordConfigured', 'matrixNotificationsAvailable', 'discordNotificationsAvailable', 'systemNotificationsConfigured'));
     }
 
     public function edit(Group $group)
@@ -140,9 +141,10 @@ class GroupController extends Controller
         $discordConfigured = $this->discordConfigured();
         $matrixNotificationsAvailable = $this->matrixNotificationsAvailable($group);
         $discordNotificationsAvailable = $this->discordNotificationsAvailable($group);
+        $systemNotificationsConfigured = $this->systemNotificationsConfigured();
         $notificationEvents = GroupNotificationEvents::labels();
 
-        return view('groups.edit', compact('group', 'matrixConfigured', 'discordConfigured', 'matrixNotificationsAvailable', 'discordNotificationsAvailable', 'notificationEvents'));
+        return view('groups.edit', compact('group', 'matrixConfigured', 'discordConfigured', 'matrixNotificationsAvailable', 'discordNotificationsAvailable', 'systemNotificationsConfigured', 'notificationEvents'));
     }
 
     public function update(Request $request, Group $group)
@@ -176,6 +178,7 @@ class GroupController extends Controller
             'notification_settings' => 'nullable|array',
             'notification_settings.*' => 'boolean',
             'notification_settings_submitted' => 'nullable|boolean',
+            'include_in_system_notifications' => 'nullable|boolean',
             'allow_route_comments' => 'nullable|boolean',
             'allow_route_ratings' => 'nullable|boolean',
             'allow_group_ride_creation' => 'nullable|boolean',
@@ -192,6 +195,9 @@ class GroupController extends Controller
             'discord_webhook_url' => $this->discordConfigured() ? $request->input('discord_webhook_url') : $group->discord_webhook_url,
             'discord_notifications_mode' => $this->discordNotificationsAvailable($group) ? $request->input('discord_notifications_mode', 'group') : $group->discord_notifications_mode,
             'show_group_name_to_nonmembers' => $request->boolean('show_group_name_to_nonmembers'),
+            'include_in_system_notifications' => $this->systemNotificationsConfigured()
+                ? $request->boolean('include_in_system_notifications')
+                : $group->include_in_system_notifications,
         ]);
 
         $this->setPermission($group->id, 'allow_route_comments', $request->boolean('allow_route_comments'));
@@ -264,9 +270,23 @@ class GroupController extends Controller
     private function matrixConfigured(): bool
     {
         return config('groups.matrix_notifications', true)
-            && trim((string) config('services.matrix.homeserver_url')) !== ''
+            && $this->matrixConnectionConfigured();
+    }
+
+    private function matrixConnectionConfigured(): bool
+    {
+        return trim((string) config('services.matrix.homeserver_url')) !== ''
             && trim((string) config('services.matrix.username')) !== ''
             && trim((string) config('services.matrix.password')) !== '';
+    }
+
+    private function systemNotificationsConfigured(): bool
+    {
+        $discordConfigured = trim((string) config('services.discord.webhook_url')) !== '';
+        $matrixConfigured = $this->matrixConnectionConfigured()
+            && (array) config('services.matrix.room_ids', []) !== [];
+
+        return $discordConfigured || $matrixConfigured;
     }
 
     private function seedDefaultPermissions(int $groupId): void

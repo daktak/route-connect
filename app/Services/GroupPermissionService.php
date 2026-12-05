@@ -6,6 +6,7 @@ use App\Models\Group;
 use App\Models\GroupRide;
 use App\Models\Route;
 use App\Models\User;
+use App\Support\AppPermissions;
 
 class GroupPermissionService
 {
@@ -59,11 +60,15 @@ class GroupPermissionService
     public function canCreateRide(User $user, ?Group $group): bool
     {
         if (! $group) {
-            return $user->isAdmin() || $user->hasPermission('group_ride.create');
+            return $user->isAdmin() || $user->hasPermission(AppPermissions::GROUP_RIDE_CREATE);
         }
 
-        return $this->can($user, 'allow_group_ride_creation', $group)
-            || $this->can($user, 'group_ride.create', $group);
+        if (! config('groups.enabled', true)) {
+            return false;
+        }
+
+        return $this->can($user, AppPermissions::ALLOW_GROUP_RIDE_CREATION, $group)
+            || $this->can($user, AppPermissions::GROUP_RIDE_CREATE, $group);
     }
 
     public function canCreateGroupOnlyRide(User $user, Group $group): bool
@@ -77,8 +82,8 @@ class GroupPermissionService
             return true;
         }
 
-        return $this->can($user, 'allow_group_route_creation', $group)
-            || $this->can($user, 'route.create', $group);
+        return $this->can($user, AppPermissions::ALLOW_GROUP_ROUTE_CREATION, $group)
+            || $this->can($user, AppPermissions::ROUTE_CREATE, $group);
     }
 
     public function canCreateGroupRoute(User $user, Group $group): bool
@@ -101,7 +106,7 @@ class GroupPermissionService
             return true;
         }
 
-        return config('groups.enabled', true) && $this->can($user, 'allow_route_comments', $route->group);
+        return config('groups.enabled', true) && $this->can($user, AppPermissions::ALLOW_ROUTE_COMMENTS, $route->group);
     }
 
     public function canCreateRouteComment(User $user, Route $route): bool
@@ -119,7 +124,7 @@ class GroupPermissionService
             return true;
         }
 
-        return config('groups.enabled', true) && $this->can($user, 'allow_route_ratings', $route->group);
+        return config('groups.enabled', true) && $this->can($user, AppPermissions::ALLOW_ROUTE_RATINGS, $route->group);
     }
 
     public function canViewRoute(?User $user, Route $route): bool

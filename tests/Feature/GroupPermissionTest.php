@@ -44,6 +44,66 @@ class GroupPermissionTest extends TestCase
         $this->assertSame(2, $member->groups()->count());
     }
 
+    public function test_group_show_renders_after_creation(): void
+    {
+        $admin = User::factory()->create();
+        $group = $this->makeGroup($admin, 'Created Group');
+
+        $this->actingAs($admin)
+            ->get(route('groups.show', $group))
+            ->assertOk()
+            ->assertSee('Created Group');
+    }
+
+    public function test_group_show_only_shows_group_routes_and_future_group_rides(): void
+    {
+        $admin = User::factory()->create();
+        $group = $this->makeGroup($admin, 'Created Group');
+
+        $groupRoute = Route::create(['user_id' => $admin->id, 'name' => 'Group Route', 'group_id' => $group->id]);
+        Route::create(['user_id' => $admin->id, 'name' => 'Ungrouped Route']);
+
+        $route = Route::create(['user_id' => $admin->id, 'name' => 'Ride Route']);
+        GroupRide::create([
+            'route_id' => $route->id,
+            'organizer_id' => $admin->id,
+            'title' => 'Future Group Ride',
+            'ride_date' => now()->addDay(),
+            'status' => 'planned',
+            'version' => 1,
+            'group_id' => $group->id,
+            'visibility' => 'open',
+        ]);
+        GroupRide::create([
+            'route_id' => $route->id,
+            'organizer_id' => $admin->id,
+            'title' => 'Past Group Ride',
+            'ride_date' => now()->subDay(),
+            'status' => 'planned',
+            'version' => 1,
+            'group_id' => $group->id,
+            'visibility' => 'open',
+        ]);
+        GroupRide::create([
+            'route_id' => $route->id,
+            'organizer_id' => $admin->id,
+            'title' => 'Ungrouped Future Ride',
+            'ride_date' => now()->addDay(),
+            'status' => 'planned',
+            'version' => 1,
+            'visibility' => 'open',
+        ]);
+
+        $this->actingAs($admin)
+            ->get(route('groups.show', $group))
+            ->assertOk()
+            ->assertSee($groupRoute->name)
+            ->assertSee('Future Group Ride')
+            ->assertDontSee('Ungrouped Route')
+            ->assertDontSee('Past Group Ride')
+            ->assertDontSee('Ungrouped Future Ride');
+    }
+
     public function test_group_admin_bypasses_group_toggles(): void
     {
         $admin = User::factory()->create();

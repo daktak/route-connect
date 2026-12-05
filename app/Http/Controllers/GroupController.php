@@ -104,19 +104,20 @@ class GroupController extends Controller
         $this->authorize('view', $group);
 
         $user = Auth::user();
-        $group->load(['members.role', 'members.user', 'invitations.role', 'invitations.user', 'permissions.permission', 'routes', 'rides']);
+        $group->load(['members.role', 'members.user', 'invitations.role', 'invitations.user', 'permissions', 'routes', 'rides']);
 
         $isMember = $group->isMember($user);
         $isAdmin = $group->isAdmin($user) || $user->isAdmin();
 
         $routes = Route::visibleTo($user)
-            ->where(fn ($q) => $q->whereNull('group_id')->orWhere('group_id', $group->id))
+            ->where('routes.group_id', $group->id)
             ->orderBy('name')
             ->get();
 
         $rides = GroupRide::visibleTo($user)
-            ->where(fn ($q) => $q->whereNull('group_id')->orWhere('group_id', $group->id))
-            ->orderBy('ride_date')
+            ->where('group_rides.group_id', $group->id)
+            ->where('group_rides.ride_date', '>', now())
+            ->orderBy('group_rides.ride_date')
             ->get();
 
         return view('groups.show', compact('group', 'isMember', 'isAdmin', 'routes', 'rides'));
@@ -126,7 +127,7 @@ class GroupController extends Controller
     {
         $this->authorize('update', $group);
 
-        $group->load('permissions.permission');
+        $group->load('permissions');
 
         return view('groups.edit', compact('group'));
     }

@@ -16,8 +16,20 @@ class ProfileController extends Controller
      */
     public function edit(Request $request): View
     {
+        $user = $request->user();
+
+        $groupMemberships = config('groups.enabled', true)
+            ? $user->groupMemberships()
+                ->with(['group', 'role'])
+                ->whereHas('group')
+                ->get()
+                ->sortBy(fn ($membership) => $membership->group->name)
+                ->values()
+            : collect();
+
         return view('profile.edit', [
-            'user' => $request->user(),
+            'user' => $user,
+            'groupMemberships' => $groupMemberships,
         ]);
     }
 

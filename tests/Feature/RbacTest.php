@@ -246,6 +246,24 @@ class RbacTest extends TestCase
         $this->assertFalse(app(RideCommentPolicy::class)->create($outsider, $ride->fresh()));
     }
 
+    public function test_profile_lists_only_the_users_groups(): void
+    {
+        $user = User::factory()->create();
+        $other = User::factory()->create();
+
+        $adminGroup = $this->makeGroup($user, 'Alpha Group');
+        $memberGroup = $this->makeGroup($other, 'Beta Group');
+        $this->addMember($memberGroup, $user, 'member');
+        $this->makeGroup($other, 'Hidden Group');
+
+        $this->actingAs($user)
+            ->get(route('profile.edit'))
+            ->assertOk()
+            ->assertSee($adminGroup->name)
+            ->assertSee($memberGroup->name)
+            ->assertDontSee('Hidden Group');
+    }
+
     public function test_groups_disabled_denies_group_permissions(): void
     {
         $admin = User::factory()->create();

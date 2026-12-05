@@ -150,6 +150,7 @@ class GroupController extends Controller
             'allow_route_ratings' => 'nullable|boolean',
             'allow_group_ride_creation' => 'nullable|boolean',
             'allow_group_route_creation' => 'nullable|boolean',
+            'show_group_name_to_nonmembers' => 'nullable|boolean',
         ]);
 
         $group->update([
@@ -158,6 +159,7 @@ class GroupController extends Controller
             'description' => $request->input('description'),
             'matrix_room_id' => $request->input('matrix_room_id'),
             'matrix_notifications_mode' => $request->input('matrix_notifications_mode', 'group'),
+            'show_group_name_to_nonmembers' => $request->boolean('show_group_name_to_nonmembers'),
         ]);
 
         $this->setPermission($group->id, 'allow_route_comments', $request->boolean('allow_route_comments'));

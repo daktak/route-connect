@@ -339,6 +339,79 @@ class GroupPermissionTest extends TestCase
         $this->actingAs($outsider)->post(route('groups.store'), ['name' => 'Nope'])->assertForbidden();
     }
 
+    public function test_non_member_group_name_visibility_toggle(): void
+    {
+        $admin = User::factory()->create();
+        $member = User::factory()->create();
+        $outsider = User::factory()->create();
+        $group = $this->makeGroup($admin, 'Visible Name');
+        $this->addMember($group, $member, 'member');
+
+        $group->update(['show_group_name_to_nonmembers' => false]);
+
+        $this->actingAs($outsider)
+            ->get(route('groups.index'))
+            ->assertOk()
+            ->assertSee('Group name hidden')
+            ->assertDontSee('Visible Name')
+            ->assertDontSee($group->slug)
+            ->assertDontSee(route('groups.show', $group));
+
+        $this->actingAs($outsider)->get(route('groups.show', $group))->assertForbidden();
+
+        $this->actingAs($member)
+            ->get(route('groups.index'))
+            ->assertOk()
+            ->assertSee('Visible Name')
+            ->assertDontSee('Group name hidden');
+
+        $this->actingAs($admin)
+            ->get(route('groups.index'))
+            ->assertOk()
+            ->assertSee('Visible Name');
+
+        $this->actingAs($admin)->put(route('groups.update', $group), [
+            'name' => $group->name,
+            'slug' => $group->slug,
+            'show_group_name_to_nonmembers' => 1,
+            'matrix_notifications_mode' => 'group',
+        ]);
+
+        $this->assertDatabaseHas('groups', ['id' => $group->id, 'show_group_name_to_nonmembers' => true]);
+    }
+
+    public function test_non_member_can_see_group_name_when_toggle_enabled(): void
+    {
+        $admin = User::factory()->create();
+        $outsider = User::factory()->create();
+        $group = $this->makeGroup($admin, 'Visible Name');
+
+        $group->update(['show_group_name_to_nonmembers' => true]);
+
+        $this->actingAs($outsider)
+            ->get(route('groups.index'))
+            ->assertOk()
+            ->assertSee('Visible Name')
+            ->assertDontSee('Group name hidden');
+    }
+
+    public function test_non_admin_cannot_toggle_group_name_visibility(): void
+    {
+        $admin = User::factory()->create();
+        $member = User::factory()->create();
+        $group = $this->makeGroup($admin, 'Visible Name');
+        $this->addMember($group, $member, 'member');
+
+        $this->actingAs($member)->put(route('groups.update', $group), [
+            'name' => $group->name,
+            'slug' => $group->slug,
+            'show_group_name_to_nonmembers' => 0,
+            'matrix_notifications_mode' => 'group',
+        ])->assertForbidden();
+
+        $this->assertDatabaseHas('groups', ['id' => $group->id, 'show_group_name_to_nonmembers' => true]);
+    }
+
     public function test_group_admin_bypasses_group_toggles(): void
     {
         $admin = User::factory()->create();

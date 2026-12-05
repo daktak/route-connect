@@ -10,7 +10,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 class Group extends Model
 {
     protected $fillable = [
-        'name', 'slug', 'description', 'created_by', 'matrix_room_id', 'matrix_notifications_mode',
+        'name', 'slug', 'description', 'created_by', 'matrix_room_id', 'matrix_notifications_mode', 'show_group_name_to_nonmembers',
     ];
 
     public function creator(): BelongsTo
@@ -51,6 +51,28 @@ class Group extends Model
     public function rides(): HasMany
     {
         return $this->hasMany(GroupRide::class);
+    }
+
+    public function showGroupNameTo(?User $user): bool
+    {
+        if ($user?->isAdmin()) {
+            return true;
+        }
+
+        if ($user !== null && $this->isMember($user)) {
+            return true;
+        }
+
+        if ($user !== null && $this->isAdmin($user)) {
+            return true;
+        }
+
+        return (bool) $this->show_group_name_to_nonmembers;
+    }
+
+    public function nameFor(?User $user): string
+    {
+        return $this->showGroupNameTo($user) ? $this->name : 'Group name hidden';
     }
 
     public function isMember(?User $user): bool

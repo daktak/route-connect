@@ -115,6 +115,33 @@ class RbacTest extends TestCase
         $this->assertFalse(app(RideCommentPolicy::class)->create($member, $ride->fresh()));
     }
 
+    public function test_admin_can_assign_and_clear_app_roles(): void
+    {
+        $appAdmin = User::factory()->create();
+        $target = User::factory()->create();
+        $appAdminRoleId = Role::where('slug', 'app_admin')->value('id');
+        $userRoleId = Role::where('slug', 'user')->value('id');
+
+        UserRole::create(['user_id' => $appAdmin->id, 'role_id' => $appAdminRoleId]);
+
+        $this->actingAs($appAdmin)->put(route('admin.users.update', $target), [
+            'name' => $target->name,
+            'email' => $target->email,
+            'roles_submitted' => 1,
+            'roles' => [$userRoleId],
+        ])->assertRedirect(route('admin.users.show', $target));
+
+        $this->assertDatabaseHas('user_roles', ['user_id' => $target->id, 'role_id' => $userRoleId]);
+
+        $this->actingAs($appAdmin)->put(route('admin.users.update', $target), [
+            'name' => $target->name,
+            'email' => $target->email,
+            'roles_submitted' => 1,
+        ])->assertRedirect(route('admin.users.show', $target));
+
+        $this->assertDatabaseMissing('user_roles', ['user_id' => $target->id, 'role_id' => $userRoleId]);
+    }
+
     public function test_groups_disabled_denies_group_permissions(): void
     {
         $admin = User::factory()->create();

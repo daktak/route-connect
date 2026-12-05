@@ -30,6 +30,7 @@
                 <div class="border-t border-gray-100 dark:border-gray-800 pt-6">
                     <h3 class="text-sm font-semibold text-gray-900 dark:text-gray-100 mb-1">App roles</h3>
                     <p class="text-sm text-gray-500 mb-4">Group roles are managed from each group.</p>
+                    <input type="hidden" name="roles_submitted" value="1">
                     <div class="space-y-2">
                         @foreach($roles as $role)
                             <label class="flex items-center gap-2 text-sm text-gray-700 dark:text-gray-300">

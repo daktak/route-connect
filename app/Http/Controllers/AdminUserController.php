@@ -86,6 +86,7 @@ class AdminUserController extends Controller
             'password' => ['nullable', 'string', 'min:8', 'confirmed'],
             'roles' => ['nullable', 'array'],
             'roles.*' => ['integer', Rule::exists('roles', 'id')->whereIn('slug', ['app_admin', 'user'])],
+            'roles_submitted' => ['nullable', 'boolean'],
         ]);
 
         $user->name = $validated['name'];
@@ -101,7 +102,7 @@ class AdminUserController extends Controller
 
         $user->save();
 
-        if ($request->has('roles')) {
+        if ($request->boolean('roles_submitted')) {
             $roleIds = array_map('intval', $validated['roles'] ?? []);
             $appAdminRoleId = Role::where('slug', 'app_admin')->value('id');
 

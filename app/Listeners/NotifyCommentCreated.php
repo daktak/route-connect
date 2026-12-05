@@ -7,6 +7,8 @@ use App\Listeners\Concerns\BuildsDiscordMessages;
 use App\Models\RouteComment;
 use App\Notifications\CommentReply as CommentReplyNotification;
 use App\Notifications\NewComment as NewCommentNotification;
+use App\Services\GroupNotificationService;
+use App\Support\GroupNotificationEvents;
 
 class NotifyCommentCreated
 {
@@ -37,8 +39,14 @@ class NotifyCommentCreated
             ? "{$author->name} replied to a comment on"
             : "{$author->name} commented on";
 
+        $message = $action.' '.$this->link($route->name, route('routes.show', $route).'#comment-'.$comment->id).'.';
+
         if ($route->isOpenEvent()) {
-            $this->sendToGlobal($action.' '.$this->link($route->name, route('routes.show', $route).'#comment-'.$comment->id).'.');
+            $this->sendToGlobal($message);
+        }
+
+        if ($route->group) {
+            app(GroupNotificationService::class)->send($route->group, GroupNotificationEvents::COMMENTS, $message, $message, $route->isOpenEvent());
         }
     }
 }

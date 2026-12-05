@@ -4,6 +4,8 @@ namespace App\Listeners;
 
 use App\Events\RideCreated;
 use App\Listeners\Concerns\BuildsDiscordMessages;
+use App\Services\GroupNotificationService;
+use App\Support\GroupNotificationEvents;
 
 class NotifyRideCreated
 {
@@ -31,13 +33,16 @@ class NotifyRideCreated
                 ." leaving from {$meeting} at {$this->rideWhen($ride)}.";
 
             $this->sendToGlobal($message);
-            $this->sendToGroupMatrix($message, $ride->group, true);
-            $this->sendToGroupDiscord($message, $ride->group, true);
+
+            if ($ride->group) {
+                app(GroupNotificationService::class)->send($ride->group, GroupNotificationEvents::RIDE_CREATED, $message, $message, true);
+            }
         } elseif ($ride->group_id !== null) {
             $groupMessage = "{$event->creator->name} has created a ride ".$this->link($this->rideName($ride), route('rides.show', $ride)).' in '.$ride->group?->name.'.';
 
-            $this->sendToGroupMatrix($groupMessage, $ride->group, false);
-            $this->sendToGroupDiscord($groupMessage, $ride->group, false);
+            if ($ride->group) {
+                app(GroupNotificationService::class)->send($ride->group, GroupNotificationEvents::RIDE_CREATED, $groupMessage, $groupMessage, false);
+            }
         }
     }
 }

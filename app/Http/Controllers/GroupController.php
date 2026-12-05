@@ -4,12 +4,14 @@ namespace App\Http\Controllers;
 
 use App\Models\Group;
 use App\Models\GroupMember;
+use App\Models\GroupNotificationSetting;
 use App\Models\GroupPermission;
 use App\Models\GroupRide;
 use App\Models\Permission;
 use App\Models\Role;
 use App\Models\Route;
 use App\Models\User;
+use App\Support\GroupNotificationEvents;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Str;
@@ -104,7 +106,7 @@ class GroupController extends Controller
         $this->authorize('view', $group);
 
         $user = Auth::user();
-        $group->load(['members.role', 'members.user', 'invitations.role', 'invitations.user', 'permissions', 'routes', 'rides']);
+        $group->load(['members.role', 'members.user', 'invitations.role', 'invitations.user', 'permissions', 'notificationSettings', 'routes', 'rides']);
 
         $isMember = $group->isMember($user);
         $isAdmin = $group->isAdmin($user) || $user->isAdmin();
@@ -130,12 +132,13 @@ class GroupController extends Controller
     {
         $this->authorize('update', $group);
 
-        $group->load('permissions');
+        $group->load(['permissions', 'notificationSettings']);
 
         $matrixConfigured = $this->matrixConfigured();
         $discordConfigured = $this->discordConfigured();
+        $notificationEvents = GroupNotificationEvents::labels();
 
-        return view('groups.edit', compact('group', 'matrixConfigured', 'discordConfigured'));
+        return view('groups.edit', compact('group', 'matrixConfigured', 'discordConfigured', 'notificationEvents'));
     }
 
     public function update(Request $request, Group $group)
@@ -144,6 +147,7 @@ class GroupController extends Controller
         $this->authorize('updateSettings', $group);
         $this->authorize('updateMatrix', $group);
         $this->authorize('updateDiscord', $group);
+        $this->authorize('updateNotifications', $group);
 
         $request->validate([
             'name' => 'required|string|max:255',
@@ -165,6 +169,9 @@ class GroupController extends Controller
                 }
             }],
             'discord_notifications_mode' => ['nullable', 'in:group,group_and_open'],
+            'notification_settings' => 'nullable|array',
+            'notification_settings.*' => 'boolean',
+            'notification_settings_submitted' => 'nullable|boolean',
             'allow_route_comments' => 'nullable|boolean',
             'allow_route_ratings' => 'nullable|boolean',
             'allow_group_ride_creation' => 'nullable|boolean',
@@ -187,6 +194,24 @@ class GroupController extends Controller
         $this->setPermission($group->id, 'allow_route_ratings', $request->boolean('allow_route_ratings'));
         $this->setPermission($group->id, 'allow_group_ride_creation', $request->boolean('allow_group_ride_creation'));
         $this->setPermission($group->id, 'allow_group_route_creation', $request->boolean('allow_group_route_creation'));
+
+        if ($request->boolean('notification_settings_submitted') && ($this->matrixConfigured() || $this->discordConfigured())) {
+            $modes = [
+                $request->input('matrix_notifications_mode', $group->matrix_notifications_mode),
+                $request->input('discord_notifications_mode', $group->discord_notifications_mode),
+            ];
+
+            foreach (GroupNotificationEvents::all() as $event) {
+                if ($event === GroupNotificationEvents::OPEN_RIDES && ! in_array('group_and_open', $modes, true)) {
+                    continue;
+                }
+
+                GroupNotificationSetting::updateOrCreate(
+                    ['group_id' => $group->id, 'event' => $event],
+                    ['enabled' => $request->boolean("notification_settings.$event")]
+                );
+            }
+        }
 
         return redirect()->route('groups.show', $group)->with('success', 'Group updated.');
     }

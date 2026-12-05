@@ -2,9 +2,12 @@
 
 namespace Tests\Feature;
 
+use App\Jobs\SendDiscordMessage;
+use App\Jobs\SendMatrixMessage;
 use App\Models\Group;
 use App\Models\GroupInvitation;
 use App\Models\GroupMember;
+use App\Models\GroupNotificationSetting;
 use App\Models\GroupPermission;
 use App\Models\GroupRide;
 use App\Models\Permission;
@@ -17,8 +20,11 @@ use App\Policies\GroupPolicy;
 use App\Policies\RideCommentPolicy;
 use App\Policies\RidePolicy;
 use App\Policies\RoutePolicy;
+use App\Services\GroupNotificationService;
 use App\Services\GroupPermissionService;
+use App\Support\GroupNotificationEvents;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Str;
 use Tests\TestCase;
 
@@ -262,6 +268,54 @@ class RbacTest extends TestCase
             ->assertSee($adminGroup->name)
             ->assertSee($memberGroup->name)
             ->assertDontSee('Hidden Group');
+    }
+
+    public function test_group_notification_toggles_control_channel_dispatch(): void
+    {
+        Queue::fake();
+
+        $admin = User::factory()->create();
+        $group = $this->makeGroup($admin, 'Notification Group');
+        $group->update([
+            'discord_webhook_url' => 'https://discord.com/api/webhooks/123/token',
+            'matrix_room_id' => '!room:example.com',
+            'discord_notifications_mode' => 'group',
+            'matrix_notifications_mode' => 'group',
+        ]);
+
+        config([
+            'groups.enabled' => true,
+            'groups.discord_notifications' => true,
+            'groups.matrix_notifications' => true,
+        ]);
+
+        $service = app(GroupNotificationService::class);
+
+        $service->send($group, GroupNotificationEvents::RIDE_CREATED, 'discord', 'matrix');
+        Queue::assertPushed(SendDiscordMessage::class, fn ($job) => $job->webhookUrl === $group->discord_webhook_url);
+        Queue::assertPushed(SendMatrixMessage::class);
+
+        GroupNotificationSetting::updateOrCreate(
+            ['group_id' => $group->id, 'event' => GroupNotificationEvents::RIDE_CREATED],
+            ['enabled' => false]
+        );
+
+        Queue::fake();
+        $service->send($group, GroupNotificationEvents::RIDE_CREATED, 'discord', 'matrix');
+        Queue::assertNotPushed(SendDiscordMessage::class);
+        Queue::assertNotPushed(SendMatrixMessage::class);
+
+        Queue::fake();
+        $service->send($group->fresh(), GroupNotificationEvents::RIDE_JOINED, 'discord', 'matrix', true);
+        Queue::assertNotPushed(SendDiscordMessage::class);
+        Queue::assertNotPushed(SendMatrixMessage::class);
+
+        $group->update(['discord_notifications_mode' => 'group_and_open', 'matrix_notifications_mode' => 'group_and_open']);
+
+        Queue::fake();
+        $service->send($group->fresh(), GroupNotificationEvents::RIDE_JOINED, 'discord', 'matrix', true);
+        Queue::assertPushed(SendDiscordMessage::class, 1);
+        Queue::assertPushed(SendMatrixMessage::class, 1);
     }
 
     public function test_group_discord_settings_follow_env_gate(): void

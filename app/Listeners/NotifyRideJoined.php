@@ -5,6 +5,8 @@ namespace App\Listeners;
 use App\Events\RideJoined;
 use App\Listeners\Concerns\BuildsDiscordMessages;
 use App\Notifications\RideJoined as RideJoinedNotification;
+use App\Services\GroupNotificationService;
+use App\Support\GroupNotificationEvents;
 
 class NotifyRideJoined
 {
@@ -19,8 +21,14 @@ class NotifyRideJoined
             $ride->organizer->notify(new RideJoinedNotification($ride, $event->attendee));
         }
 
+        $message = "{$event->attendee->name} has joined ride {$this->link($this->rideName($ride), route('rides.show', $ride))}.";
+
         if ($ride->isOpenEvent()) {
-            $this->sendToGlobal("{$event->attendee->name} has joined ride {$this->link($this->rideName($ride), route('rides.show', $ride))}.");
+            $this->sendToGlobal($message);
+        }
+
+        if ($ride->group) {
+            app(GroupNotificationService::class)->send($ride->group, GroupNotificationEvents::RIDE_JOINED, $message, $message, $ride->isOpenEvent());
         }
     }
 }

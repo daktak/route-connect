@@ -48,6 +48,25 @@ class Group extends Model
         return $this->belongsToMany(Permission::class, 'group_permissions')->withPivot('allowed');
     }
 
+    public function notificationSettings(): HasMany
+    {
+        return $this->hasMany(GroupNotificationSetting::class);
+    }
+
+    public function notificationEnabled(string $event): bool
+    {
+        $setting = $this->relationLoaded('notificationSettings')
+            ? $this->notificationSettings->firstWhere('event', $event)
+            : $this->notificationSettings()->where('event', $event)->first();
+
+        return $setting?->enabled ?? true;
+    }
+
+    public function hasConfiguredNotificationChannel(): bool
+    {
+        return (bool) $this->discord_webhook_url || (bool) $this->matrix_room_id;
+    }
+
     public function routes(): HasMany
     {
         return $this->hasMany(Route::class);

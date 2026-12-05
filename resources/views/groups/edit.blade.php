@@ -4,7 +4,7 @@
     </x-slot>
 
     <div class="max-w-2xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        <form method="POST" action="{{ route('groups.update', $group) }}" class="space-y-4 bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-gray-100 dark:border-gray-800 p-6">
+        <form method="POST" action="{{ route('groups.update', $group) }}" x-data="{ matrixMode: '{{ $group->matrixNotificationsMode() }}', discordMode: '{{ $group->discordNotificationsMode() }}' }" class="space-y-4 bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-gray-100 dark:border-gray-800 p-6">
             @csrf
             @method('PUT')
             <div>
@@ -34,7 +34,7 @@
                 </div>
                 <div>
                     <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Matrix notifications</label>
-                    <select name="matrix_notifications_mode" class="w-full px-3 py-2 border border-gray-300 rounded-lg">
+                    <select name="matrix_notifications_mode" x-model="matrixMode" class="w-full px-3 py-2 border border-gray-300 rounded-lg">
                         <option value="group" @selected(old('matrix_notifications_mode', $group->matrix_notifications_mode) === 'group')>Group only</option>
                         <option value="group_and_open" @selected(old('matrix_notifications_mode', $group->matrix_notifications_mode) === 'group_and_open')>Group + open</option>
                     </select>
@@ -50,11 +50,27 @@
                 </div>
                 <div>
                     <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Discord notifications</label>
-                    <select name="discord_notifications_mode" class="w-full px-3 py-2 border border-gray-300 rounded-lg">
+                    <select name="discord_notifications_mode" x-model="discordMode" class="w-full px-3 py-2 border border-gray-300 rounded-lg">
                         <option value="group" @selected(old('discord_notifications_mode', $group->discord_notifications_mode) === 'group')>Group only</option>
                         <option value="group_and_open" @selected(old('discord_notifications_mode', $group->discord_notifications_mode) === 'group_and_open')>Group + open</option>
                     </select>
                 </div>
+            @endif
+            @if($matrixConfigured || $discordConfigured)
+                <fieldset class="space-y-2 border-t border-gray-100 dark:border-gray-800 pt-4">
+                    <legend class="text-sm font-medium text-gray-700 dark:text-gray-300">Group notifications</legend>
+                    <input type="hidden" name="notification_settings_submitted" value="1">
+                    @foreach($notificationEvents as $event => $label)
+                        <label
+                            class="flex items-center gap-2 text-sm text-gray-700 dark:text-gray-300"
+                            @if($event === \App\Support\GroupNotificationEvents::OPEN_RIDES) x-show="matrixMode === 'group_and_open' || discordMode === 'group_and_open'" x-cloak @endif
+                        >
+                            <input type="checkbox" name="notification_settings[{{ $event }}]" value="1" @checked(old("notification_settings.$event", $group->notificationEnabled($event)))>
+                            {{ $label }}
+                        </label>
+                    @endforeach
+                    <p class="text-xs text-gray-500">Open rides only applies when a channel is set to Group + open.</p>
+                </fieldset>
             @endif
             <button type="submit" class="px-4 py-2 bg-primary text-white rounded-lg font-medium hover:bg-primary-hover">Save</button>
         </form>

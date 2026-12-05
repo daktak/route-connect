@@ -5,6 +5,8 @@ namespace App\Listeners;
 use App\Events\RideChanged;
 use App\Listeners\Concerns\BuildsDiscordMessages;
 use App\Notifications\RideChanged as RideChangedNotification;
+use App\Services\GroupNotificationService;
+use App\Support\GroupNotificationEvents;
 
 class NotifyRideChanged
 {
@@ -19,8 +21,14 @@ class NotifyRideChanged
             $attendee->user?->notify(new RideChangedNotification($ride, $event->message));
         }
 
+        $message = "{$event->actor->name} updated ride {$this->link($this->rideName($ride), route('rides.show', $ride))} — the route or date changed; attendees must reconfirm.";
+
         if ($ride->isOpenEvent()) {
-            $this->sendToGlobal("{$event->actor->name} updated ride {$this->link($this->rideName($ride), route('rides.show', $ride))} — the route or date changed; attendees must reconfirm.");
+            $this->sendToGlobal($message);
+        }
+
+        if ($ride->group) {
+            app(GroupNotificationService::class)->send($ride->group, GroupNotificationEvents::RIDE_CHANGED, $message, $message, $ride->isOpenEvent());
         }
     }
 }

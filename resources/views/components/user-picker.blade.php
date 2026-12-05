@@ -3,6 +3,8 @@
     'users',
     'selected' => [],
     'label' => 'Invited users',
+    'multiple' => true,
+    'selectedLabel' => 'Invited users',
     'placeholder' => 'Search name or email...',
 ])
 
@@ -15,7 +17,7 @@
     $pickerSelected = collect($selected)->map(fn ($id) => (int) $id)->unique()->values();
 @endphp
 
-<div x-data="userPicker({{ Js::from($pickerUsers) }}, {{ Js::from($pickerSelected) }}, {{ Js::from($name) }})" class="space-y-3">
+<div x-data="userPicker({{ Js::from($pickerUsers) }}, {{ Js::from($pickerSelected) }}, {{ Js::from($name) }}, {{ Js::from($multiple) }})" class="space-y-3">
     <label class="block text-sm font-medium text-gray-700 dark:text-gray-300">{{ $label }}</label>
     <input
         type="search"
@@ -51,7 +53,7 @@
     </template>
 
     <section class="rounded-lg border border-gray-200 dark:border-gray-700 p-3">
-        <h4 class="text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Invited users <span class="text-gray-400 font-normal" x-text="selected.length ? `(${selected.length})` : '(none)'"></span></h4>
+        <h4 class="text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">{{ $selectedLabel }} <span class="text-gray-400 font-normal" x-text="selected.length ? `(${selected.length})` : '(none)'"></span></h4>
         <ul class="space-y-2" x-show="selected.length > 0" x-cloak>
             <template x-for="user in selectedUsers" :key="`selected-${user.id}`">
                 <li class="flex items-center justify-between gap-3 rounded-md bg-gray-50 dark:bg-gray-900 p-2">
@@ -63,6 +65,6 @@
                 </li>
             </template>
         </ul>
-        <p class="text-sm text-gray-500" x-show="selected.length === 0" x-cloak>No users invited yet.</p>
+        <p class="text-sm text-gray-500" x-show="selected.length === 0" x-cloak>No users selected.</p>
     </section>
 </div>

@@ -6,26 +6,25 @@
     <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
         <section class="bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-gray-100 dark:border-gray-800 p-6 space-y-4">
             <h2 class="text-lg font-semibold text-gray-900 dark:text-gray-100">Add member</h2>
-            <form method="POST" action="{{ route('groups.members.store', $group) }}" class="flex flex-wrap gap-3">
+            <form method="POST" action="{{ route('groups.members.store', $group) }}" class="space-y-3">
                 @csrf
-                <select name="user_id" required class="px-3 py-2 border border-gray-300 rounded-lg">
-                    @foreach($users->reject(fn ($user) => $user->id === auth()->id()) as $user)
-                        <option value="{{ $user->id }}">{{ $user->name }} ({{ $user->email }})</option>
-                    @endforeach
-                </select>
-                <select name="role" class="px-3 py-2 border border-gray-300 rounded-lg">
-                    <option value="member">Member</option>
-                    <option value="admin">Admin</option>
-                </select>
+                <x-user-picker
+                    name="user_id"
+                    :users="$users->reject(fn ($user) => $user->id === auth()->id())"
+                    :multiple="false"
+                    label="Add member"
+                    selected-label="Adding users"
+                />
                 <button type="submit" class="px-4 py-2 bg-primary text-white rounded-lg">Add</button>
             </form>
-            <form method="POST" action="{{ route('groups.invitations.store', $group) }}" class="flex flex-wrap gap-3">
+            <form method="POST" action="{{ route('groups.invitations.store', $group) }}" class="space-y-3">
                 @csrf
-                <select name="user_id" required class="px-3 py-2 border border-gray-300 rounded-lg">
-                    @foreach($users->reject(fn ($user) => $user->id === auth()->id()) as $user)
-                        <option value="{{ $user->id }}">{{ $user->name }} ({{ $user->email }})</option>
-                    @endforeach
-                </select>
+                <x-user-picker
+                    name="user_id"
+                    :users="$users->reject(fn ($user) => $user->id === auth()->id())"
+                    :multiple="false"
+                    label="Invite member"
+                />
                 <select name="role" class="px-3 py-2 border border-gray-300 rounded-lg">
                     <option value="member">Member</option>
                     <option value="admin">Admin</option>

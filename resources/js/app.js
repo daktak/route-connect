@@ -881,10 +881,11 @@ Alpine.data('routeRating', (initial = 0, url = '') => ({
     },
 }));
 
-Alpine.data('userPicker', (users = [], selected = [], name = 'invited_user_ids[]') => ({
+Alpine.data('userPicker', (users = [], selected = [], name = 'invited_user_ids[]', multiple = true) => ({
     users,
     selected,
     name,
+    multiple,
     search: '',
     isSelected(id) {
         return this.selected.includes(id);
@@ -892,8 +893,10 @@ Alpine.data('userPicker', (users = [], selected = [], name = 'invited_user_ids[]
     toggle(id) {
         if (this.isSelected(id)) {
             this.selected = this.selected.filter((selectedId) => selectedId !== id);
-        } else {
+        } else if (this.multiple) {
             this.selected = [...this.selected, id];
+        } else {
+            this.selected = [id];
         }
     },
     get filteredUsers() {

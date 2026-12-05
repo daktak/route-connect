@@ -18,7 +18,10 @@ class GroupMemberController extends Controller
 
         $members = $group->members;
         $pendingInvitations = $group->invitations->filter(fn ($i) => $i->isPending())->values();
-        $users = User::orderBy('name')->get(['id', 'name', 'email']);
+        $memberUserIds = $members->pluck('user_id')->map(fn ($id) => (int) $id)->all();
+        $users = User::whereNotIn('id', $memberUserIds)
+            ->orderBy('name')
+            ->get(['id', 'name', 'email']);
 
         return view('groups.members', compact('group', 'members', 'pendingInvitations', 'users'));
     }
@@ -34,12 +37,18 @@ class GroupMemberController extends Controller
 
         abort_unless($request->integer('user_id') !== auth()->id(), 422, 'Cannot add yourself.');
 
-        $roleId = Role::where('slug', $request->input('role', 'member'))->value('id');
+        $roleId = Role::where('slug', 'member')->value('id');
 
-        GroupMember::firstOrCreate(
-            ['group_id' => $group->id, 'user_id' => $request->integer('user_id')],
-            ['role_id' => $roleId, 'joined_at' => now()]
-        );
+        if ($group->members()->where('user_id', $request->integer('user_id'))->exists()) {
+            return back()->withErrors(['user_id' => 'User is already a member or admin.']);
+        }
+
+        GroupMember::create([
+            'group_id' => $group->id,
+            'user_id' => $request->integer('user_id'),
+            'role_id' => $roleId,
+            'joined_at' => now(),
+        ]);
 
         return back()->with('success', 'Member added.');
     }

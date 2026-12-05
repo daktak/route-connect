@@ -28,6 +28,20 @@
                 </div>
 
                 <div class="border-t border-gray-100 dark:border-gray-800 pt-6">
+                    <h3 class="text-sm font-semibold text-gray-900 dark:text-gray-100 mb-1">App roles</h3>
+                    <p class="text-sm text-gray-500 mb-4">Group roles are managed from each group.</p>
+                    <div class="space-y-2">
+                        @foreach($roles as $role)
+                            <label class="flex items-center gap-2 text-sm text-gray-700 dark:text-gray-300">
+                                <input type="checkbox" name="roles[]" value="{{ $role->id }}" @checked(in_array($role->id, old('roles', $userRoleIds)))>
+                                {{ $role->name }}
+                            </label>
+                        @endforeach
+                    </div>
+                    <x-input-error class="mt-2" :messages="$errors->get('roles')" />
+                </div>
+
+                <div class="border-t border-gray-100 dark:border-gray-800 pt-6">
                     <h3 class="text-sm font-semibold text-gray-900 dark:text-gray-100 mb-1">Reset password</h3>
                     <p class="text-sm text-gray-500 mb-4">Leave blank to keep the current password.</p>
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">

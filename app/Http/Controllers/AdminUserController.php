@@ -2,7 +2,9 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Role;
 use App\Models\User;
+use App\Models\UserRole;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -61,7 +63,10 @@ class AdminUserController extends Controller
     {
         $this->authorize('update', $user);
 
-        return view('admin.users.edit', compact('user'));
+        $roles = Role::whereIn('slug', ['app_admin', 'user'])->orderBy('name')->get();
+        $userRoleIds = $user->roles()->pluck('roles.id')->map(fn ($id) => (int) $id)->all();
+
+        return view('admin.users.edit', compact('user', 'roles', 'userRoleIds'));
     }
 
     public function update(Request $request, User $user): RedirectResponse
@@ -79,6 +84,8 @@ class AdminUserController extends Controller
                 Rule::unique(User::class)->ignore($user->id),
             ],
             'password' => ['nullable', 'string', 'min:8', 'confirmed'],
+            'roles' => ['nullable', 'array'],
+            'roles.*' => ['integer', Rule::exists('roles', 'id')->whereIn('slug', ['app_admin', 'user'])],
         ]);
 
         $user->name = $validated['name'];
@@ -93,6 +100,19 @@ class AdminUserController extends Controller
         }
 
         $user->save();
+
+        if ($request->has('roles')) {
+            $roleIds = array_map('intval', $validated['roles'] ?? []);
+            $appAdminRoleId = Role::where('slug', 'app_admin')->value('id');
+
+            if ($appAdminRoleId && ! in_array((int) $appAdminRoleId, $roleIds, true)
+                && UserRole::where('role_id', $appAdminRoleId)->where('user_id', $user->id)->exists()
+                && UserRole::where('role_id', $appAdminRoleId)->count() <= 1) {
+                return back()->withErrors(['roles' => 'Cannot remove the last app admin role.'])->withInput();
+            }
+
+            $user->roles()->sync($roleIds);
+        }
 
         return redirect()
             ->route('admin.users.show', $user)

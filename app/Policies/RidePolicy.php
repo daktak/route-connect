@@ -6,6 +6,7 @@ use App\Models\Group;
 use App\Models\GroupRide;
 use App\Models\User;
 use App\Services\GroupPermissionService;
+use App\Support\AppPermissions;
 
 class RidePolicy
 {
@@ -63,7 +64,17 @@ class RidePolicy
 
     public function join(User $user, GroupRide $ride): bool
     {
-        return $this->view($user, $ride) && app(GroupPermissionService::class)->canJoinRide($user, $ride);
+        if (! $this->view($user, $ride) || ! app(GroupPermissionService::class)->canJoinRide($user, $ride)) {
+            return false;
+        }
+
+        if ($ride->group_id === null) {
+            return true;
+        }
+
+        return $user->isAdmin()
+            || $ride->group?->isAdmin($user)
+            || app(GroupPermissionService::class)->can($user, AppPermissions::GROUP_RIDE_JOIN, $ride->group);
     }
 
     public function leave(User $user, GroupRide $ride): bool

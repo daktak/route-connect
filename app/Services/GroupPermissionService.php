@@ -129,6 +129,10 @@ class GroupPermissionService
 
     public function canViewRoute(?User $user, Route $route): bool
     {
+        if ($route->group_id !== null && ! config('groups.enabled', true)) {
+            return false;
+        }
+
         if ($user?->isAdmin()) {
             return true;
         }
@@ -159,6 +163,10 @@ class GroupPermissionService
 
     public function canViewRide(?User $user, GroupRide $ride): bool
     {
+        if ($ride->group_id !== null && ! config('groups.enabled', true)) {
+            return false;
+        }
+
         if ($user?->isAdmin()) {
             return true;
         }

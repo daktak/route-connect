@@ -338,7 +338,7 @@ class GroupRide extends Model
                     });
                 }
 
-                if ($user->isAdmin()) {
+                if ($user->isAdmin() && config('groups.enabled', true)) {
                     $q->orWhereRaw('1 = 1');
                 }
             }

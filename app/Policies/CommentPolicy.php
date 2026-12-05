@@ -16,28 +16,34 @@ class CommentPolicy
 
     public function update(User $user, RouteComment $comment): bool
     {
+        $route = $comment->route;
+
+        if ($route === null || ! app(RoutePolicy::class)->view($user, $route)) {
+            return false;
+        }
+
         if ($comment->user_id === $user->id || $user->isAdmin() || $user->hasPermission('route.comment.update')) {
             return true;
         }
 
-        $route = $comment->route;
-
-        return $route !== null
-            && $route->group_id !== null
+        return $route->group_id !== null
             && $route->group
             && $route->group->isAdmin($user);
     }
 
     public function delete(User $user, RouteComment $comment): bool
     {
+        $route = $comment->route;
+
+        if ($route === null || ! app(RoutePolicy::class)->view($user, $route)) {
+            return false;
+        }
+
         if ($comment->user_id === $user->id || $user->isAdmin() || $user->hasPermission('route.comment.delete')) {
             return true;
         }
 
-        $route = $comment->route;
-
-        return $route !== null
-            && $route->group_id !== null
+        return $route->group_id !== null
             && $route->group
             && $route->group->isAdmin($user);
     }

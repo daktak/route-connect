@@ -39,28 +39,34 @@ class RideCommentPolicy
 
     public function update(User $user, RideComment $comment): bool
     {
+        $ride = $comment->ride;
+
+        if ($ride === null || ! app(RidePolicy::class)->view($user, $ride)) {
+            return false;
+        }
+
         if ($comment->user_id === $user->id || $user->isAdmin() || $user->hasPermission('group_ride.comment.update')) {
             return true;
         }
 
-        $ride = $comment->ride;
-
-        return $ride !== null
-            && $ride->group_id !== null
+        return $ride->group_id !== null
             && $ride->group
             && $ride->group->isAdmin($user);
     }
 
     public function delete(User $user, RideComment $comment): bool
     {
+        $ride = $comment->ride;
+
+        if ($ride === null || ! app(RidePolicy::class)->view($user, $ride)) {
+            return false;
+        }
+
         if ($comment->user_id === $user->id || $user->isAdmin() || $user->hasPermission('group_ride.comment.delete')) {
             return true;
         }
 
-        $ride = $comment->ride;
-
-        return $ride !== null
-            && $ride->group_id !== null
+        return $ride->group_id !== null
             && $ride->group
             && $ride->group->isAdmin($user);
     }

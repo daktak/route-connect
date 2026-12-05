@@ -19,7 +19,8 @@ class GroupMemberController extends Controller
         $members = $group->members;
         $pendingInvitations = $group->invitations->filter(fn ($i) => $i->isPending())->values();
         $memberUserIds = $members->pluck('user_id')->map(fn ($id) => (int) $id)->all();
-        $users = User::whereNotIn('id', $memberUserIds)
+        $pendingUserIds = $pendingInvitations->pluck('user_id')->map(fn ($id) => (int) $id)->all();
+        $users = User::whereNotIn('id', array_merge($memberUserIds, $pendingUserIds))
             ->orderBy('name')
             ->get(['id', 'name', 'email']);
 

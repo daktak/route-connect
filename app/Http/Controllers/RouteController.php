@@ -364,7 +364,7 @@ class RouteController extends Controller
             'custom_feature' => 'nullable|string',
         ]);
 
-        $visibility = $this->visibilityFromRequest($request, $route->visibility);
+        $visibility = $this->visibilityFromRequest($request, $route->visibility, $route->group_id);
 
         $route->update([
             'name' => $request->name,
@@ -406,7 +406,7 @@ class RouteController extends Controller
         );
     }
 
-    private function visibilityFromRequest(Request $request, ?string $current = null): string
+    private function visibilityFromRequest(Request $request, ?string $current = null, ?int $existingGroupId = null): string
     {
         $visibility = $request->input('visibility');
 
@@ -420,11 +420,13 @@ class RouteController extends Controller
             }
         }
 
-        $groupId = $request->filled('group_id') ? $request->integer('group_id') : null;
+        $groupId = $request->filled('group_id') ? $request->integer('group_id') : $existingGroupId;
 
-        if ($visibility === 'group' || $groupId !== null) {
+        if ($visibility === 'group') {
             abort_unless($groupId, 422, 'A group is required for group routes.');
+        }
 
+        if ($groupId !== null && $groupId !== $existingGroupId) {
             $group = Group::find($groupId);
             abort_unless($group, 422, 'Group not found.');
             abort_unless(app(GroupPermissionService::class)->canCreateRoute(Auth::user(), $group), 403);

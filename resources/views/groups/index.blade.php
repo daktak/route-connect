@@ -30,29 +30,26 @@
         <section>
             <h2 class="text-xl font-semibold text-gray-900 dark:text-gray-100 mb-4">All groups</h2>
             <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                @foreach($groups as $group)
+                @forelse($groups->filter(fn ($group) => $group->showGroupNameTo(auth()->user())) as $group)
                     @php
-                        $showGroupName = $group->showGroupNameTo(auth()->user());
                         $canViewGroup = auth()->user()->can('view', $group);
                     @endphp
-                    @if($showGroupName && $canViewGroup)
+                    @if($canViewGroup)
                         <a href="{{ route('groups.show', $group) }}" class="block bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-gray-100 dark:border-gray-800 p-5 hover:border-primary">
                             <h3 class="font-semibold text-gray-900 dark:text-gray-100">{{ $group->name }}</h3>
                             <p class="text-sm text-gray-500 mt-1">{{ $group->description }}</p>
                             <p class="text-xs text-gray-400 mt-2">{{ $group->members->count() }} members</p>
                         </a>
-                    @elseif($showGroupName)
+                    @else
                         <div class="block bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-gray-100 dark:border-gray-800 p-5">
                             <h3 class="font-semibold text-gray-900 dark:text-gray-100">{{ $group->name }}</h3>
                             <p class="text-sm text-gray-500 mt-1">{{ $group->description }}</p>
                             <p class="text-xs text-gray-400 mt-2">{{ $group->members->count() }} members</p>
                         </div>
-                    @else
-                        <div class="block bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-gray-100 dark:border-gray-800 p-5">
-                            <h3 class="font-semibold text-gray-900 dark:text-gray-100">Group name hidden</h3>
-                        </div>
                     @endif
-                @endforeach
+                @empty
+                    <p class="text-gray-500">No groups to show.</p>
+                @endforelse
             </div>
         </section>
 

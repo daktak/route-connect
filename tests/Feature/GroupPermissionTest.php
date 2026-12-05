@@ -353,7 +353,7 @@ class GroupPermissionTest extends TestCase
         $this->actingAs($outsider)
             ->get(route('groups.index'))
             ->assertOk()
-            ->assertSee('Group name hidden')
+            ->assertDontSee('Group name hidden')
             ->assertDontSee('Visible Name')
             ->assertDontSee($group->slug)
             ->assertDontSee(route('groups.show', $group));
@@ -363,7 +363,6 @@ class GroupPermissionTest extends TestCase
         $this->actingAs($member)
             ->get(route('groups.index'))
             ->assertOk()
-            ->assertSee('Visible Name')
             ->assertSee('Visible Name');
 
         $this->actingAs($admin)
@@ -392,7 +391,6 @@ class GroupPermissionTest extends TestCase
         $this->actingAs($outsider)
             ->get(route('groups.index'))
             ->assertOk()
-            ->assertSee('Visible Name')
             ->assertSee('Visible Name');
     }
 

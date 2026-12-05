@@ -24,7 +24,7 @@ class NotifyRideChanged
         $message = "{$event->actor->name} updated ride {$this->link($this->rideName($ride), route('rides.show', $ride))} — the route or date changed; attendees must reconfirm.";
 
         if ($ride->isOpenEvent()) {
-            $this->sendToGlobal($message);
+            $this->sendToGlobal($message, 'ride_changed');
         }
 
         if ($ride->group) {

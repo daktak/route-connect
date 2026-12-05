@@ -10,6 +10,7 @@ use App\Events\RideJoined;
 use App\Events\RideLeft;
 use App\Events\RideReminder;
 use App\Jobs\SendDiscordMessage;
+use App\Jobs\SendMatrixMessage;
 use App\Models\GroupRide;
 use App\Models\RideAttendee;
 use App\Models\Route;
@@ -71,6 +72,17 @@ class DiscordIntegrationTest extends TestCase
                 && str_contains($job->content, '/routes/5)')
                 && str_contains($job->content, 'leaving from Fed Square');
         });
+    }
+
+    public function test_global_ride_created_notification_can_be_disabled(): void
+    {
+        Queue::fake();
+        config(['notifications.global.ride_created' => false]);
+
+        event(new RideCreated($this->ride(), $this->user('Alice', 10)));
+
+        Queue::assertNotPushed(SendDiscordMessage::class);
+        Queue::assertNotPushed(SendMatrixMessage::class);
     }
 
     public function test_ride_created_uses_fallback_meeting_point(): void

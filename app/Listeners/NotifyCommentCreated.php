@@ -42,7 +42,7 @@ class NotifyCommentCreated
         $message = $action.' '.$this->link($route->name, route('routes.show', $route).'#comment-'.$comment->id).'.';
 
         if ($route->isOpenEvent()) {
-            $this->sendToGlobal($message);
+            $this->sendToGlobal($message, 'comments');
         }
 
         if ($route->group) {

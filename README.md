@@ -333,6 +333,9 @@ controller — **not** database columns.
 | `DISCORD_WEBHOOK_URL` | Global Discord notifications | empty |
 | `MATRIX_HOMESERVER_URL` / `MATRIX_USERNAME` / `MATRIX_PASSWORD` | Matrix connection for global and group rooms | empty |
 | `MATRIX_ROOM_IDS` | Comma-separated global Matrix room IDs | empty |
+| `NOTIFY_OPEN_RIDE_CREATED` / `NOTIFY_OPEN_RIDE_JOINED` / `NOTIFY_OPEN_RIDE_LEFT` | Site-wide open ride notifications | `true` |
+| `NOTIFY_OPEN_RIDE_CHANGED` / `NOTIFY_OPEN_RIDE_CANCELLED` / `NOTIFY_OPEN_RIDE_REMINDER` | Site-wide open ride notifications | `true` |
+| `NOTIFY_OPEN_COMMENTS` | Site-wide open route comment notifications | `true` |
 
 ## License
 

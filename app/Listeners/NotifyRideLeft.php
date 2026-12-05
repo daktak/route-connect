@@ -20,7 +20,7 @@ class NotifyRideLeft
         }
 
         if ($ride->isOpenEvent()) {
-            $this->sendToGlobal("{$event->attendee->name} has left ride {$this->link($this->rideName($ride), route('rides.show', $ride))}.");
+            $this->sendToGlobal("{$event->attendee->name} has left ride {$this->link($this->rideName($ride), route('rides.show', $ride))}.", 'ride_left');
         }
     }
 }

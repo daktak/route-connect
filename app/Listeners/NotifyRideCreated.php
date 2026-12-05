@@ -32,7 +32,7 @@ class NotifyRideCreated
                 ." using route {$this->link($routeName, $routeUrl)}"
                 ." leaving from {$meeting} at {$this->rideWhen($ride)}.";
 
-            $this->sendToGlobal($message);
+            $this->sendToGlobal($message, 'ride_created');
 
             if ($ride->group) {
                 app(GroupNotificationService::class)->send($ride->group, GroupNotificationEvents::RIDE_CREATED, $message, $message, true);

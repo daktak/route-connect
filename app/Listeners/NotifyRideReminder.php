@@ -21,7 +21,7 @@ class NotifyRideReminder
         $message = "Reminder: ride {$this->link($this->rideName($event->ride), route('rides.show', $event->ride))} starts at {$this->rideWhen($event->ride)}.";
 
         if ($event->ride->isOpenEvent()) {
-            $this->sendToGlobal($message);
+            $this->sendToGlobal($message, 'ride_reminder');
         }
 
         if ($event->ride->group) {

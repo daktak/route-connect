@@ -24,7 +24,7 @@ class NotifyRideJoined
         $message = "{$event->attendee->name} has joined ride {$this->link($this->rideName($ride), route('rides.show', $ride))}.";
 
         if ($ride->isOpenEvent()) {
-            $this->sendToGlobal($message);
+            $this->sendToGlobal($message, 'ride_joined');
         }
 
         if ($ride->group) {

@@ -42,8 +42,12 @@ trait BuildsDiscordMessages
         $this->sendToGlobal($content);
     }
 
-    protected function sendToGlobal(string $content): void
+    protected function sendToGlobal(string $content, ?string $event = null): void
     {
+        if ($event !== null && ! config("notifications.global.{$event}", true)) {
+            return;
+        }
+
         SendDiscordMessage::dispatch($content);
         SendMatrixMessage::dispatch($content);
     }

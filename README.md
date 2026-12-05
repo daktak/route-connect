@@ -260,6 +260,23 @@ to the signed-in user (`users.route_filters`, `users.route_view_mode`) through
 ### Group Ride Filtering
 `/rides` filters via query params: `status` (`upcoming` default, `past`, `all`), plus optional `from` / `to` date bounds. Results are paginated and the query string is preserved.
 
+### Groups, Roles & Visibility
+- App roles: `app_admin`, `user` (`user_roles`).
+- Group roles: `member`, `admin` (`group_members.role_id`).
+- Users can belong to multiple groups and administer multiple groups.
+- Group admins manage members/invitations and configure group permissions.
+- Group permissions: `allow_route_comments`, `allow_route_ratings`, `allow_group_ride_creation`, `allow_group_route_creation`.
+- `role_permissions` grants capabilities; `group_permissions.allowed` gates group features.
+- Members can leave groups; the last group admin cannot leave, be removed, or be demoted.
+- Non-members cannot open group details or group-owned routes/rides. App admins retain administrative access.
+- Group-owned routes/rides are member-restricted for normal users even when their stored visibility is `public`/`open`.
+- Route visibility in the UI: `public` or `group`. `private` remains a backend/legacy value.
+- Ride visibility: `open`, `group`, `invite_only`.
+- Invite-only rides accept explicit invitations; group members still need an invitation.
+- Non-members may create invite-only rides only when `ALLOW_NONMEMBER_INVITE_ONLY_RIDES=true`.
+- `show_group_name_to_nonmembers` controls whether the group name appears in the All groups list.
+- Groups can configure `matrix_room_id` and `matrix_notifications_mode` (`group` / `group_and_open`). Group Matrix posting requires `MATRIX_HOMESERVER_URL`, `MATRIX_USERNAME`, and `MATRIX_PASSWORD`.
+
 ### Group Ride Versioning & Voting
 When the organizer changes **route** or **date**:
 1. `group_rides.version` increments
@@ -308,6 +325,9 @@ controller — **not** database columns.
 | `OPEN_METEO_AIR_QUALITY_URL` | Air quality API base | Open-Meteo air-quality URL |
 | `AIR_QUALITY_CACHE_TTL` / `AIR_QUALITY_FORECAST_DAYS` | Air quality caching/window | `1800` / `5` |
 | `VALHALLA_BASE_URL` / `VALHALLA_TIMEOUT` | Surface analysis API | `https://valhalla1.openstreetmap.de` / `30` |
+| `DISCORD_WEBHOOK_URL` | Global Discord notifications | empty |
+| `MATRIX_HOMESERVER_URL` / `MATRIX_USERNAME` / `MATRIX_PASSWORD` | Matrix connection for global and group rooms | empty |
+| `MATRIX_ROOM_IDS` | Comma-separated global Matrix room IDs | empty |
 
 ## License
 

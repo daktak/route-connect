@@ -88,23 +88,28 @@ Cycling Routes Web Application - A Laravel 13 application for submitting, discov
 - id, group_ride_id, user_id, invited_by, token, accepted_at, declined_at, timestamps
 
 **groups** - User groups/clubs
-- id, name, slug, description, created_by, matrix_room_id, matrix_notifications_mode, timestamps
+- id, name, slug, description, created_by, matrix_room_id, matrix_notifications_mode, show_group_name_to_nonmembers, timestamps
 
 **group_members** - Membership + role
-- id, group_id, user_id, role_id, joined_at, timestamps; unique(group_id,user_id); multiple groups per user
+- id, group_id, user_id, role_id (not null), joined_at, timestamps; unique(group_id,user_id); multiple groups per user
 
 **group_invitations** - Existing-user group invitations
-- id, group_id, user_id, role_id, invited_by, token, expires_at, accepted_at, declined_at, timestamps
+- id, group_id, user_id, role_id (not null), invited_by, token, expires_at, accepted_at, declined_at, timestamps
 
 **roles** / **permissions** / **role_permissions** / **user_roles** / **group_permissions** - RBAC
 - app roles `app_admin`, `user`; group roles `member`, `admin`
 - group permissions `allow_route_comments`, `allow_route_ratings`, `allow_group_ride_creation`, `allow_group_route_creation`
+- `group_permissions` references `permission_id` + `allowed`
 
 Route visibility:
 - `routes.visibility` `public`/`private`/`group`; `is_public` kept synchronized; `routes.group_id` nullable
+- UI supports `public` and `group`; `private` is legacy/backend
+- Group-owned routes are member-restricted for normal users
 
 Ride visibility:
 - `group_rides.visibility` `open`/`group`/`invite_only`; `group_rides.group_id` nullable
+- Group-owned rides are member-restricted for normal users
+- Invite-only rides require `ride_invitations`
 
 ### Indexes
 - GIST index on routes.geometry for spatial queries
@@ -141,13 +146,22 @@ Ride Created (v1) → Users Join (stored with v1)
 - Filterable in route list
 
 ### 4. Authorization Policies
-- RoutePolicy: owner/group admin can edit/delete; view enforces public/private/group; comments/ratings check group toggles; app admin can manage
-- RidePolicy: organizer/group admin can edit/delete; view enforces open/group/invite-only; join enforces visibility; app admin can manage
-- CommentPolicy / RideCommentPolicy: author/app admin/group admin rules; group admins can manage group comments no matter toggles
-- GroupPolicy / GroupMemberPolicy / GroupInvitationPolicy / RideInvitationPolicy
-- `GroupPermissionService` centralizes group membership, role, permission, and visibility checks
+- `AppPermissions` defines permission slugs.
+- `GroupPermissionService` resolves:
+  - app admin
+  - `user_roles` + `role_permissions`
+  - `group_members.role_id` + `role_permissions`
+  - `group_permissions.allowed`
+  - `GROUPS_ENABLED`
+  - structural membership/visibility checks
+- RoutePolicy: owner/group admin edit/delete; group routes require `route.view`; comments/ratings require group toggles and permissions; ungrouped open routes keep baseline access
+- RidePolicy: organizer/group admin edit/delete; grouped rides require `group_ride.view`; joining uses `group_ride.join`; comments use `RideCommentPolicy`; app admin can manage
+- CommentPolicy / RideCommentPolicy: author/app admin/group admin; visibility checked before edit/delete; group toggles and permissions gate creation
+- GroupPolicy: `group.view/update/delete`, `group.members.manage`, `group.roles.manage`, `group.invitations.manage`, `group.settings.update`, `group.matrix.update`
+- GroupMemberPolicy / GroupInvitationPolicy / RideInvitationPolicy
 - `GROUPS_ENABLED`, `ANYONE_CAN_CREATE_GROUPS`, `ALLOW_NONMEMBER_INVITE_ONLY_RIDES`
 - `matrix_notifications_mode` `group` / `group_and_open`
+- Group page access is member/admin only; pending invitations are admin-only, with a separate My invitations page for invitees
 
 ### 5. Card Map Thumbnails in Hidden Containers
 - The routes index renders a Leaflet map per route card; both the card grid and list are `x-cloak`/`x-show` toggled on the shared `viewMode` store

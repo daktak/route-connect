@@ -182,6 +182,33 @@
                         <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Description (optional)</label>
                         <textarea name="description" rows="4" placeholder="Any details about the ride..." class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent">{{ old('description', $ride->description) }}</textarea>
                     </div>
+
+                    <div class="space-y-4" x-data="{ visibility: '{{ old('visibility', $ride->visibility ?? 'open') }}' }">
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Visibility</label>
+                            <select name="visibility" x-model="visibility" class="w-full px-3 py-2 border border-gray-300 rounded-lg">
+                                <option value="open">Open</option>
+                                <option value="group">Group only</option>
+                                <option value="invite_only">Invite only</option>
+                            </select>
+                            @error('visibility')
+                                <p class="mt-1 text-red-600 text-sm">{{ $message }}</p>
+                            @enderror
+                        </div>
+
+                        <div x-show="visibility === 'group'" x-cloak>
+                            <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Group</label>
+                            <select name="group_id" class="w-full px-3 py-2 border border-gray-300 rounded-lg">
+                                <option value="">Select group</option>
+                                @foreach($groups as $group)
+                                    <option value="{{ $group->id }}" @selected(old('group_id', $ride->group_id) == $group->id)>{{ $group->name }}</option>
+                                @endforeach
+                            </select>
+                            @error('group_id')
+                                <p class="mt-1 text-red-600 text-sm">{{ $message }}</p>
+                            @enderror
+                        </div>
+                    </div>
                 </div>
             </div>
 

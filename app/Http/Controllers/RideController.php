@@ -344,7 +344,16 @@ class RideController extends Controller
             ->map(fn ($id) => (int) $id)
             ->all();
 
-        return view('rides.edit', compact('ride', 'routes', 'selectedRouteIds'));
+        $groups = collect();
+        if (config('groups.enabled', true)) {
+            $groups = Auth::user()->groups()->get()->filter(
+                fn ($group) => app(GroupPermissionService::class)->canCreateRide(Auth::user(), $group)
+                    || $group->isAdmin(Auth::user())
+                    || Auth::user()->isAdmin()
+            )->values();
+        }
+
+        return view('rides.edit', compact('ride', 'routes', 'selectedRouteIds', 'groups'));
     }
 
     public function update(Request $request, GroupRide $ride)
@@ -362,6 +371,8 @@ class RideController extends Controller
             'max_participants' => 'nullable|integer|min:2',
             'description' => 'nullable|string',
             'status' => ['required', Rule::in(['planned', 'confirmed', 'cancelled', 'completed'])],
+            'group_id' => 'nullable|integer|exists:groups,id',
+            'visibility' => ['nullable', Rule::in(['open', 'group', 'invite_only'])],
             'meeting_points' => 'nullable|array|max:20',
             'meeting_points.*.id' => 'nullable|integer|exists:ride_meeting_points,id',
             'meeting_points.*.name' => 'nullable|string|max:255',
@@ -438,7 +449,7 @@ class RideController extends Controller
 
         $rideTimezone = $rideDateTime['timezone'];
 
-        DB::transaction(function () use ($request, $ride, $criticalChanged, $newVersion, $routeIds, $rideDate, $rideTimezone) {
+        DB::transaction(function () use ($request, $ride, $criticalChanged, $newVersion, $routeIds, $rideDate, $rideTimezone, $group, $visibility) {
             $ride->update([
                 'route_id' => $routeIds[0],
                 'title' => $request->title,
@@ -451,6 +462,8 @@ class RideController extends Controller
                 'description' => $request->description,
                 'status' => $request->status,
                 'version' => $newVersion,
+                'group_id' => $group?->id,
+                'visibility' => $visibility,
             ]);
 
             $this->syncMeetingPoints($ride, $request->input('meeting_points', []));
@@ -511,6 +524,8 @@ class RideController extends Controller
                         'max_participants' => $request->max_participants,
                         'description' => $request->description,
                         'status' => $request->status,
+                        'group_id' => $group?->id,
+                        'visibility' => $visibility,
                     ]);
 
                     $this->syncMeetingPoints($target, $request->input('meeting_points', []));

@@ -19,6 +19,8 @@ class RouteDownloadTest extends TestCase
         $route = new Route([
             'name' => 'HSS Loop',
             'gpx_file_path' => $path,
+            'is_public' => true,
+            'visibility' => 'public',
         ]);
 
         $response = (new RouteController)->download($route);

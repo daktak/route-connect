@@ -26,11 +26,15 @@ class GroupPermissionService
             return false;
         }
 
+        if ($group !== null && ! config('groups.enabled', true)) {
+            return false;
+        }
+
         if ($user->isAdmin() || $user->hasPermission($permission)) {
             return true;
         }
 
-        if (! $group || ! config('groups.enabled', true)) {
+        if (! $group) {
             return false;
         }
 

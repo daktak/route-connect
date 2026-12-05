@@ -6,7 +6,6 @@ use App\Models\Route;
 use App\Models\User;
 use App\Services\GroupPermissionService;
 use App\Support\AppPermissions;
-use App\Support\AppPermissions;
 
 class RoutePolicy
 {

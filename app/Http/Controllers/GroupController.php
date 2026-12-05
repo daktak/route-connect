@@ -120,7 +120,11 @@ class GroupController extends Controller
             ->orderBy('group_rides.ride_date')
             ->get();
 
-        return view('groups.show', compact('group', 'isMember', 'isAdmin', 'routes', 'rides'));
+        $matrixConfigured = trim((string) config('services.matrix.homeserver_url')) !== ''
+            && trim((string) config('services.matrix.username')) !== ''
+            && trim((string) config('services.matrix.password')) !== '';
+
+        return view('groups.show', compact('group', 'isMember', 'isAdmin', 'routes', 'rides', 'matrixConfigured'));
     }
 
     public function edit(Group $group)

@@ -104,6 +104,32 @@ class GroupPermissionTest extends TestCase
             ->assertDontSee('Ungrouped Future Ride');
     }
 
+    public function test_matrix_room_id_only_shows_when_matrix_connection_is_configured(): void
+    {
+        $admin = User::factory()->create();
+        $group = $this->makeGroup($admin, 'Created Group');
+        $group->update(['matrix_room_id' => '!room:example.com']);
+
+        config([
+            'services.matrix.homeserver_url' => 'https://matrix.example.com',
+            'services.matrix.username' => '@bot:example.com',
+            'services.matrix.password' => 'secret',
+            'services.matrix.room_ids' => [],
+        ]);
+
+        $this->actingAs($admin)
+            ->get(route('groups.show', $group))
+            ->assertOk()
+            ->assertSee('!room:example.com');
+
+        config(['services.matrix.password' => null]);
+
+        $this->actingAs($admin)
+            ->get(route('groups.show', $group))
+            ->assertOk()
+            ->assertDontSee('!room:example.com');
+    }
+
     public function test_group_admin_bypasses_group_toggles(): void
     {
         $admin = User::factory()->create();

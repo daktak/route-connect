@@ -106,7 +106,9 @@ class GroupPermissionService
             return true;
         }
 
-        return config('groups.enabled', true) && $this->can($user, AppPermissions::ALLOW_ROUTE_COMMENTS, $route->group);
+        return config('groups.enabled', true)
+            && $this->can($user, AppPermissions::ALLOW_ROUTE_COMMENTS, $route->group)
+            && $this->can($user, AppPermissions::ROUTE_COMMENT, $route->group);
     }
 
     public function canCreateRouteComment(User $user, Route $route): bool
@@ -124,7 +126,9 @@ class GroupPermissionService
             return true;
         }
 
-        return config('groups.enabled', true) && $this->can($user, AppPermissions::ALLOW_ROUTE_RATINGS, $route->group);
+        return config('groups.enabled', true)
+            && $this->can($user, AppPermissions::ALLOW_ROUTE_RATINGS, $route->group)
+            && $this->can($user, AppPermissions::ROUTE_RATE, $route->group);
     }
 
     public function canViewRoute(?User $user, Route $route): bool

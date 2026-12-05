@@ -6,6 +6,7 @@ use App\Models\Route;
 use App\Models\User;
 use App\Services\GroupPermissionService;
 use App\Support\AppPermissions;
+use App\Support\AppPermissions;
 
 class RoutePolicy
 {
@@ -16,7 +17,15 @@ class RoutePolicy
 
     public function view(?User $user, Route $route): bool
     {
-        return app(GroupPermissionService::class)->canViewRoute($user, $route);
+        if (! app(GroupPermissionService::class)->canViewRoute($user, $route)) {
+            return false;
+        }
+
+        if ($route->group_id === null) {
+            return true;
+        }
+
+        return app(GroupPermissionService::class)->can($user, AppPermissions::ROUTE_VIEW, $route->group);
     }
 
     public function create(User $user): bool

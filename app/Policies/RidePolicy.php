@@ -23,7 +23,15 @@ class RidePolicy
             return false;
         }
 
-        return $permissions->canViewRide($user, $ride);
+        if (! $permissions->canViewRide($user, $ride)) {
+            return false;
+        }
+
+        if ($ride->group_id === null) {
+            return true;
+        }
+
+        return $permissions->can($user, AppPermissions::GROUP_RIDE_VIEW, $ride->group);
     }
 
     public function create(User $user): bool

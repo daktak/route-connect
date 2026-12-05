@@ -6,6 +6,7 @@ use App\Models\GroupRide;
 use App\Models\RideComment;
 use App\Models\User;
 use App\Services\GroupPermissionService;
+use App\Support\AppPermissions;
 
 class RideCommentPolicy
 {
@@ -24,7 +25,11 @@ class RideCommentPolicy
                 return true;
             }
 
-            if (! app(GroupPermissionService::class)->can($user, 'allow_route_comments', $ride->group)) {
+            if (! app(GroupPermissionService::class)->can($user, AppPermissions::ALLOW_ROUTE_COMMENTS, $ride->group)) {
+                return false;
+            }
+
+            if (! app(GroupPermissionService::class)->can($user, AppPermissions::GROUP_RIDE_COMMENT, $ride->group)) {
                 return false;
             }
         }

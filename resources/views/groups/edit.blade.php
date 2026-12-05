@@ -32,6 +32,8 @@
                     <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Matrix room ID</label>
                     <input type="text" name="matrix_room_id" value="{{ old('matrix_room_id', $group->matrix_room_id) }}" class="w-full px-3 py-2 border border-gray-300 rounded-lg">
                 </div>
+            @endif
+            @if($matrixNotificationsAvailable)
                 <div>
                     <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Matrix notifications</label>
                     <select name="matrix_notifications_mode" x-model="matrixMode" class="w-full px-3 py-2 border border-gray-300 rounded-lg">
@@ -48,6 +50,8 @@
                         <p class="mt-1 text-red-600 text-sm">{{ $message }}</p>
                     @enderror
                 </div>
+            @endif
+            @if($discordNotificationsAvailable)
                 <div>
                     <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Discord notifications</label>
                     <select name="discord_notifications_mode" x-model="discordMode" class="w-full px-3 py-2 border border-gray-300 rounded-lg">
@@ -56,7 +60,7 @@
                     </select>
                 </div>
             @endif
-            @if($matrixConfigured || $discordConfigured)
+            @if($matrixNotificationsAvailable || $discordNotificationsAvailable)
                 <fieldset class="space-y-2 border-t border-gray-100 dark:border-gray-800 pt-4">
                     <legend class="text-sm font-medium text-gray-700 dark:text-gray-300">Group notifications</legend>
                     <input type="hidden" name="notification_settings_submitted" value="1">

@@ -124,8 +124,10 @@ class GroupController extends Controller
 
         $matrixConfigured = $this->matrixConfigured();
         $discordConfigured = $this->discordConfigured();
+        $matrixNotificationsAvailable = $this->matrixNotificationsAvailable($group);
+        $discordNotificationsAvailable = $this->discordNotificationsAvailable($group);
 
-        return view('groups.show', compact('group', 'isMember', 'isAdmin', 'routes', 'rides', 'matrixConfigured', 'discordConfigured'));
+        return view('groups.show', compact('group', 'isMember', 'isAdmin', 'routes', 'rides', 'matrixConfigured', 'discordConfigured', 'matrixNotificationsAvailable', 'discordNotificationsAvailable'));
     }
 
     public function edit(Group $group)
@@ -136,9 +138,11 @@ class GroupController extends Controller
 
         $matrixConfigured = $this->matrixConfigured();
         $discordConfigured = $this->discordConfigured();
+        $matrixNotificationsAvailable = $this->matrixNotificationsAvailable($group);
+        $discordNotificationsAvailable = $this->discordNotificationsAvailable($group);
         $notificationEvents = GroupNotificationEvents::labels();
 
-        return view('groups.edit', compact('group', 'matrixConfigured', 'discordConfigured', 'notificationEvents'));
+        return view('groups.edit', compact('group', 'matrixConfigured', 'discordConfigured', 'matrixNotificationsAvailable', 'discordNotificationsAvailable', 'notificationEvents'));
     }
 
     public function update(Request $request, Group $group)
@@ -154,7 +158,7 @@ class GroupController extends Controller
             'slug' => 'required|string|max:255|unique:groups,slug,'.$group->id,
             'description' => 'nullable|string',
             'matrix_room_id' => 'nullable|string|max:255',
-            'matrix_notifications_mode' => [$this->matrixConfigured() ? 'required' : 'nullable', 'in:group,group_and_open'],
+            'matrix_notifications_mode' => [$this->matrixNotificationsAvailable($group) ? 'required' : 'nullable', 'in:group,group_and_open'],
             'discord_webhook_url' => ['nullable', 'url', 'max:2048', function ($attribute, $value, $fail) {
                 if (! $value) {
                     return;
@@ -168,7 +172,7 @@ class GroupController extends Controller
                     $fail('The Discord webhook URL must be an HTTPS Discord webhook.');
                 }
             }],
-            'discord_notifications_mode' => ['nullable', 'in:group,group_and_open'],
+            'discord_notifications_mode' => [$this->discordNotificationsAvailable($group) ? 'required' : 'nullable', 'in:group,group_and_open'],
             'notification_settings' => 'nullable|array',
             'notification_settings.*' => 'boolean',
             'notification_settings_submitted' => 'nullable|boolean',
@@ -184,9 +188,9 @@ class GroupController extends Controller
             'slug' => Str::slug($request->input('slug')),
             'description' => $request->input('description'),
             'matrix_room_id' => $this->matrixConfigured() ? $request->input('matrix_room_id') : $group->matrix_room_id,
-            'matrix_notifications_mode' => $this->matrixConfigured() ? $request->input('matrix_notifications_mode', 'group') : $group->matrix_notifications_mode,
+            'matrix_notifications_mode' => $this->matrixNotificationsAvailable($group) ? $request->input('matrix_notifications_mode', 'group') : $group->matrix_notifications_mode,
             'discord_webhook_url' => $this->discordConfigured() ? $request->input('discord_webhook_url') : $group->discord_webhook_url,
-            'discord_notifications_mode' => $this->discordConfigured() ? $request->input('discord_notifications_mode', 'group') : $group->discord_notifications_mode,
+            'discord_notifications_mode' => $this->discordNotificationsAvailable($group) ? $request->input('discord_notifications_mode', 'group') : $group->discord_notifications_mode,
             'show_group_name_to_nonmembers' => $request->boolean('show_group_name_to_nonmembers'),
         ]);
 
@@ -195,7 +199,7 @@ class GroupController extends Controller
         $this->setPermission($group->id, 'allow_group_ride_creation', $request->boolean('allow_group_ride_creation'));
         $this->setPermission($group->id, 'allow_group_route_creation', $request->boolean('allow_group_route_creation'));
 
-        if ($request->boolean('notification_settings_submitted') && ($this->matrixConfigured() || $this->discordConfigured())) {
+        if ($request->boolean('notification_settings_submitted') && ($this->matrixNotificationsAvailable($group) || $this->discordNotificationsAvailable($group))) {
             $modes = [
                 $request->input('matrix_notifications_mode', $group->matrix_notifications_mode),
                 $request->input('discord_notifications_mode', $group->discord_notifications_mode),
@@ -244,6 +248,16 @@ class GroupController extends Controller
     private function discordConfigured(): bool
     {
         return config('groups.discord_notifications', false);
+    }
+
+    private function matrixNotificationsAvailable(Group $group): bool
+    {
+        return $this->matrixConfigured() && filled($group->matrix_room_id);
+    }
+
+    private function discordNotificationsAvailable(Group $group): bool
+    {
+        return $this->discordConfigured() && filled($group->discord_webhook_url);
     }
 
     private function matrixConfigured(): bool

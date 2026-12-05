@@ -30,10 +30,14 @@
             <p class="text-sm text-gray-600 dark:text-gray-400">Group route creation: {{ $group->hasPermission('allow_group_route_creation') ? 'Allowed' : 'Not allowed' }}</p>
             @if($isAdmin && $matrixConfigured)
                 <p class="text-sm text-gray-600 dark:text-gray-400 mt-2">Matrix room: {{ $group->matrix_room_id ?: 'Not configured' }}</p>
+            @endif
+            @if($isAdmin && $matrixNotificationsAvailable)
                 <p class="text-sm text-gray-600 dark:text-gray-400">Matrix notifications: {{ $group->matrixNotificationsMode() }}</p>
             @endif
             @if($isAdmin && $discordConfigured)
                 <p class="text-sm text-gray-600 dark:text-gray-400 mt-2">Discord webhook: {{ $group->discord_webhook_url ? 'Configured' : 'Not configured' }}</p>
+            @endif
+            @if($isAdmin && $discordNotificationsAvailable)
                 <p class="text-sm text-gray-600 dark:text-gray-400">Discord notifications: {{ $group->discordNotificationsMode() }}</p>
             @endif
         </section>

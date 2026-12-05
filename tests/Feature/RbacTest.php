@@ -337,6 +337,13 @@ class RbacTest extends TestCase
             ->get(route('groups.edit', $group))
             ->assertOk()
             ->assertSee('Discord webhook URL')
+            ->assertDontSee('Group notifications');
+
+        $group->update(['discord_webhook_url' => 'https://discord.com/api/webhooks/123/token']);
+
+        $this->actingAs($admin)
+            ->get(route('groups.edit', $group))
+            ->assertOk()
             ->assertSee('Group notifications')
             ->assertSee('Ride created');
     }
@@ -350,10 +357,12 @@ class RbacTest extends TestCase
             'groups.discord_notifications' => true,
             'groups.matrix_notifications' => false,
         ]);
+        $group->update(['discord_webhook_url' => 'https://discord.com/api/webhooks/123/token']);
 
         $this->actingAs($admin)->put(route('groups.update', $group), [
             'name' => $group->name,
             'slug' => $group->slug,
+            'discord_webhook_url' => 'https://discord.com/api/webhooks/123/token',
             'discord_notifications_mode' => 'group',
             'notification_settings_submitted' => 1,
             'notification_settings' => [

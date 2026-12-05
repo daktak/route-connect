@@ -249,7 +249,8 @@ Ride Created (v1) → Users Join (stored with v1)
 | RideJoined | Attendee joins | Notify the ride organizer |
 | RideChanged | Ride updated | Notify attendees when route/date version increments |
 | RideCancelled | Ride deleted ("Cancel Ride") | Notify confirmed current-version attendees (excluding organizer) before the ride is removed |
-| NewComment / CommentReply | Comment posted | Notify route owner / parent commenter |
+| NewComment / CommentReply | Route comment posted | Notify route owner / parent commenter |
+| NewRideComment / RideCommentReply | Ride comment posted | Notify ride organizer / parent commenter |
 | RideReminder | Scheduled (hourly) | Notify attendees within `RIDE_REMINDER_HOURS` before a ride |
 | GroupInvitationSent | Group admin invites existing user | Notify invited user |
 | RideInvited | Organizer/group admin invites user | Notify invited user |

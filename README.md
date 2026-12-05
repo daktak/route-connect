@@ -18,7 +18,7 @@ A Laravel web application for cyclists to share routes, discover rides, and coor
 - **Group Ride Discovery** - Group Rides is the default landing page; filter by status (upcoming/past/all) and date range, defaulting to upcoming rides.
 - **Meeting Point Picker** - Click the map to set a ride meeting point, with reverse-geocoded place names.
 - **Weather & Air Quality** - Open-Meteo forecasts for upcoming rides.
-- **Notifications** - In-app ride changes, cancellations, joins, reminders, comments, replies, group invitations, and ride invitations (database channel). Global Discord/Matrix broadcasts are for open/public events. Groups can configure Matrix rooms and/or Discord webhooks with `group` or `group_and_open` modes and per-event toggles.
+- **Notifications** - In-app ride changes, cancellations, joins, reminders, route and ride comments, replies, group invitations, and ride invitations (database channel). Global Discord/Matrix broadcasts are for open/public events. Groups can configure Matrix rooms and/or Discord webhooks with `group` or `group_and_open` modes and per-event toggles.
 - **Admin User Management** - Users listed in `ADMIN_EMAILS` can view, edit, and delete other users.
 
 > **Notifications:** the profile form stores `email_notifications` and `telegram_chat_id` preferences, but only the in-app `database` channel is delivered today. Email/Telegram delivery is not yet implemented.
@@ -221,7 +221,7 @@ app/
 ├── Services/               # GpxParser, GpxGenerator, WeatherService, AirQualityService,
 │                           # SurfaceAnalyzer
 └── Notifications/          # RideReminder, RideChanged, RideCancelled, RideJoined,
-                            # NewComment, CommentReply
+                            # NewComment, CommentReply, NewRideComment, RideCommentReply
 
 resources/
 ├── views/

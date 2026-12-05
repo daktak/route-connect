@@ -110,6 +110,10 @@ class GroupController extends Controller
 
         $isMember = $group->isMember($user);
         $isAdmin = $group->isAdmin($user) || $user->isAdmin();
+        $effectiveJoinPolicy = $group->effectiveJoinPolicy();
+        $pendingJoinRequests = $isAdmin
+            ? $group->joinRequests()->where('status', 'pending')->count()
+            : 0;
 
         $routes = Route::visibleTo($user)
             ->where('routes.group_id', $group->id)
@@ -128,7 +132,7 @@ class GroupController extends Controller
         $discordNotificationsAvailable = $this->discordNotificationsAvailable($group);
         $systemNotificationsConfigured = $this->systemNotificationsConfigured();
 
-        return view('groups.show', compact('group', 'isMember', 'isAdmin', 'routes', 'rides', 'matrixConfigured', 'discordConfigured', 'matrixNotificationsAvailable', 'discordNotificationsAvailable', 'systemNotificationsConfigured'));
+        return view('groups.show', compact('group', 'isMember', 'isAdmin', 'effectiveJoinPolicy', 'pendingJoinRequests', 'routes', 'rides', 'matrixConfigured', 'discordConfigured', 'matrixNotificationsAvailable', 'discordNotificationsAvailable', 'systemNotificationsConfigured'));
     }
 
     public function edit(Group $group)
@@ -184,6 +188,7 @@ class GroupController extends Controller
             'allow_group_ride_creation' => 'nullable|boolean',
             'allow_group_route_creation' => 'nullable|boolean',
             'show_group_name_to_nonmembers' => 'nullable|boolean',
+            'join_policy' => 'nullable|in:open,request,invite',
         ]);
 
         $group->update([
@@ -195,6 +200,7 @@ class GroupController extends Controller
             'discord_webhook_url' => $this->discordConfigured() ? $request->input('discord_webhook_url') : $group->discord_webhook_url,
             'discord_notifications_mode' => $this->discordNotificationsAvailable($group) ? $request->input('discord_notifications_mode', 'group') : $group->discord_notifications_mode,
             'show_group_name_to_nonmembers' => $request->boolean('show_group_name_to_nonmembers'),
+            'join_policy' => $request->input('join_policy', $group->join_policy ?: 'invite'),
             'include_in_system_notifications' => $this->systemNotificationsConfigured()
                 ? $request->boolean('include_in_system_notifications')
                 : $group->include_in_system_notifications,

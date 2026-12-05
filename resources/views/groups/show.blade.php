@@ -8,6 +8,7 @@
             <div class="flex gap-2">
                 @if($isAdmin)
                     <a href="{{ route('groups.members.index', $group) }}" class="px-4 py-2 border border-gray-300 rounded-lg">Members</a>
+                    <a href="{{ route('groups.join-requests.index', $group) }}" class="px-4 py-2 border border-gray-300 rounded-lg">Join requests{{ $pendingJoinRequests ? ' ('.$pendingJoinRequests.')' : '' }}</a>
                     <a href="{{ route('groups.edit', $group) }}" class="px-4 py-2 border border-gray-300 rounded-lg">Edit</a>
                 @endif
                 @if($isMember)
@@ -16,6 +17,21 @@
                         @method('DELETE')
                         <button type="submit" class="px-4 py-2 border border-red-300 text-red-600 rounded-lg">Leave group</button>
                     </form>
+                @elseif(! $isAdmin)
+                    @if($effectiveJoinPolicy === 'open')
+                        <form method="POST" action="{{ route('groups.join', $group) }}" class="inline">
+                            @csrf
+                            <button type="submit" class="px-4 py-2 bg-primary text-white rounded-lg">Join group</button>
+                        </form>
+                    @elseif($effectiveJoinPolicy === 'request')
+                        <form method="POST" action="{{ route('groups.join-request', $group) }}" class="space-y-2">
+                            @csrf
+                            <textarea name="message" rows="2" placeholder="Optional message to group admins" class="w-full px-3 py-2 border border-gray-300 rounded-lg"></textarea>
+                            <button type="submit" class="px-4 py-2 bg-primary text-white rounded-lg">Request to join</button>
+                        </form>
+                    @else
+                        <span class="text-sm text-gray-500">This group is invite only.</span>
+                    @endif
                 @endif
             </div>
         </div>

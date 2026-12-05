@@ -4,7 +4,7 @@
     </x-slot>
 
     <div class="max-w-2xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        <form method="POST" action="{{ route('groups.update', $group) }}" x-data="{ matrixMode: '{{ $group->matrixNotificationsMode() }}', discordMode: '{{ $group->discordNotificationsMode() }}' }" class="space-y-4 bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-gray-100 dark:border-gray-800 p-6">
+        <form method="POST" action="{{ route('groups.update', $group) }}" x-data="{ matrixMode: '{{ $group->matrixNotificationsMode() }}', discordMode: '{{ $group->discordNotificationsMode() }}', showName: {{ $group->show_group_name_to_nonmembers ? 'true' : 'false' }} }" class="space-y-4 bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-gray-100 dark:border-gray-800 p-6">
             @csrf
             @method('PUT')
             <div>
@@ -26,8 +26,17 @@
                 <label class="flex items-center gap-2"><input type="checkbox" name="allow_route_ratings" value="1" @checked(old('allow_route_ratings', $group->hasPermission('allow_route_ratings')))> Route ratings</label>
                 <label class="flex items-center gap-2"><input type="checkbox" name="allow_group_ride_creation" value="1" @checked(old('allow_group_ride_creation', $group->hasPermission('allow_group_ride_creation')))> Group ride creation</label>
                 <label class="flex items-center gap-2"><input type="checkbox" name="allow_group_route_creation" value="1" @checked(old('allow_group_route_creation', $group->hasPermission('allow_group_route_creation')))> Group route creation</label>
-                <label class="flex items-center gap-2"><input type="checkbox" name="show_group_name_to_nonmembers" value="1" @checked(old('show_group_name_to_nonmembers', $group->show_group_name_to_nonmembers))> Show group name to non-members in All groups</label>
+                <label class="flex items-center gap-2"><input type="checkbox" name="show_group_name_to_nonmembers" value="1" x-model="showName" @checked(old('show_group_name_to_nonmembers', $group->show_group_name_to_nonmembers))> Show group name to non-members in All groups</label>
             </fieldset>
+            <div>
+                <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Who can join?</label>
+                <select name="join_policy" class="w-full px-3 py-2 border border-gray-300 rounded-lg">
+                    <option value="open" @selected(old('join_policy', $group->join_policy) === 'open')>Open - anyone can join</option>
+                    <option value="request" @selected(old('join_policy', $group->join_policy) === 'request')>Request - group admin approves</option>
+                    <option value="invite" @selected(old('join_policy', $group->join_policy ?: 'invite') === 'invite')>Invite only</option>
+                </select>
+                <p class="mt-1 text-xs text-amber-600" x-show="!showName" x-cloak>Hidden group names are invite only.</p>
+            </div>
             @if($matrixConfigured)
                 <div>
                     <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Matrix room ID</label>

@@ -10,7 +10,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 class Group extends Model
 {
     protected $fillable = [
-        'name', 'slug', 'description', 'created_by', 'matrix_room_id', 'matrix_notifications_mode', 'show_group_name_to_nonmembers', 'discord_webhook_url', 'discord_notifications_mode', 'include_in_system_notifications',
+        'name', 'slug', 'description', 'created_by', 'matrix_room_id', 'matrix_notifications_mode', 'show_group_name_to_nonmembers', 'discord_webhook_url', 'discord_notifications_mode', 'include_in_system_notifications', 'join_policy',
     ];
 
     protected $casts = [
@@ -42,6 +42,16 @@ class Group extends Model
     public function invitations(): HasMany
     {
         return $this->hasMany(GroupInvitation::class);
+    }
+
+    public function joinRequests(): HasMany
+    {
+        return $this->hasMany(GroupJoinRequest::class);
+    }
+
+    public function effectiveJoinPolicy(): string
+    {
+        return $this->show_group_name_to_nonmembers ? ($this->join_policy ?: 'invite') : 'invite';
     }
 
     public function permissions(): BelongsToMany

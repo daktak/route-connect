@@ -6,6 +6,7 @@ use App\Jobs\SendDiscordMessage;
 use App\Jobs\SendMatrixMessage;
 use App\Models\Group;
 use App\Models\GroupInvitation;
+use App\Models\GroupJoinRequest;
 use App\Models\GroupMember;
 use App\Models\GroupNotificationSetting;
 use App\Models\GroupPermission;
@@ -17,6 +18,8 @@ use App\Models\Role;
 use App\Models\Route;
 use App\Models\User;
 use App\Models\UserRole;
+use App\Notifications\GroupJoinRequestApproved;
+use App\Notifications\GroupJoinRequested;
 use App\Notifications\NewRideComment;
 use App\Notifications\RideCommentReply;
 use App\Policies\GroupPolicy;
@@ -410,6 +413,65 @@ class RbacTest extends TestCase
             ->get(route('groups.edit', $group))
             ->assertOk()
             ->assertSee('Also send group notifications to site-wide Discord/Matrix');
+    }
+
+    public function test_open_group_policy_allows_immediate_join(): void
+    {
+        $admin = User::factory()->create();
+        $user = User::factory()->create();
+        $group = $this->makeGroup($admin, 'Open Group');
+        $group->update(['join_policy' => 'open', 'show_group_name_to_nonmembers' => true]);
+
+        $this->actingAs($user)->get(route('groups.show', $group))->assertOk();
+        $this->actingAs($user)->post(route('groups.join', $group))->assertRedirect(route('groups.show', $group));
+
+        $this->assertTrue($group->isMember($user->fresh()));
+    }
+
+    public function test_request_group_policy_notifies_admin_and_approval_notifies_user(): void
+    {
+        Notification::fake();
+
+        $admin = User::factory()->create();
+        $user = User::factory()->create();
+        $group = $this->makeGroup($admin, 'Request Group');
+        $group->update(['join_policy' => 'request', 'show_group_name_to_nonmembers' => true]);
+
+        $this->actingAs($user)->post(route('groups.join-request', $group), ['message' => 'Please let me in'])->assertRedirect(route('groups.show', $group));
+
+        $joinRequest = GroupJoinRequest::where('group_id', $group->id)->where('user_id', $user->id)->where('status', 'pending')->firstOrFail();
+
+        Notification::assertSentTo($admin, GroupJoinRequested::class);
+
+        $this->actingAs($admin)->post(route('groups.join-requests.approve', [$group, $joinRequest]))->assertRedirect();
+
+        $this->assertTrue($group->isMember($user->fresh()));
+        $this->assertSame('approved', $joinRequest->fresh()->status);
+        Notification::assertSentTo($user, GroupJoinRequestApproved::class);
+    }
+
+    public function test_hidden_group_name_forces_invite_only(): void
+    {
+        $admin = User::factory()->create();
+        $user = User::factory()->create();
+        $group = $this->makeGroup($admin, 'Hidden Join Group');
+        $group->update(['join_policy' => 'open', 'show_group_name_to_nonmembers' => false]);
+
+        $this->assertSame('invite', $group->effectiveJoinPolicy());
+        $this->actingAs($user)->get(route('groups.show', $group))->assertForbidden();
+        $this->actingAs($user)->post(route('groups.join', $group))->assertForbidden();
+    }
+
+    public function test_invite_only_group_cannot_be_requested_or_joined(): void
+    {
+        $admin = User::factory()->create();
+        $user = User::factory()->create();
+        $group = $this->makeGroup($admin, 'Invite Group');
+        $group->update(['join_policy' => 'invite', 'show_group_name_to_nonmembers' => true]);
+
+        $this->actingAs($user)->get(route('groups.show', $group))->assertForbidden();
+        $this->actingAs($user)->post(route('groups.join', $group))->assertForbidden();
+        $this->actingAs($user)->post(route('groups.join-request', $group))->assertForbidden();
     }
 
     public function test_group_discord_settings_follow_env_gate(): void

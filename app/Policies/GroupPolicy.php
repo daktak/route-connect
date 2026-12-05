@@ -15,8 +15,15 @@ class GroupPolicy
 
     public function view(User $user, Group $group): bool
     {
-        return config('groups.enabled', true)
-            && ($group->isMember($user) || app(GroupPermissionService::class)->can($user, 'group.view', $group));
+        if (! config('groups.enabled', true)) {
+            return false;
+        }
+
+        if ($user->isAdmin() || $group->isMember($user)) {
+            return true;
+        }
+
+        return in_array($group->effectiveJoinPolicy(), ['open', 'request'], true);
     }
 
     public function viewMembers(User $user, Group $group): bool
@@ -109,5 +116,30 @@ class GroupPolicy
     public function leave(User $user, Group $group): bool
     {
         return config('groups.enabled', true) && $group->isMember($user);
+    }
+
+    public function join(User $user, Group $group): bool
+    {
+        return config('groups.enabled', true)
+            && ! $group->isMember($user)
+            && $group->effectiveJoinPolicy() === 'open';
+    }
+
+    public function requestJoin(User $user, Group $group): bool
+    {
+        return config('groups.enabled', true)
+            && ! $group->isMember($user)
+            && $group->effectiveJoinPolicy() === 'request'
+            && ! $group->joinRequests()->where('user_id', $user->id)->where('status', 'pending')->exists();
+    }
+
+    public function viewJoinRequests(User $user, Group $group): bool
+    {
+        return $this->manageMembers($user, $group);
+    }
+
+    public function reviewJoinRequest(User $user, Group $group): bool
+    {
+        return $this->manageMembers($user, $group);
     }
 }

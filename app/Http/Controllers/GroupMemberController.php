@@ -32,6 +32,8 @@ class GroupMemberController extends Controller
             'role' => 'nullable|in:member,admin',
         ]);
 
+        abort_unless($request->integer('user_id') !== auth()->id(), 422, 'Cannot add yourself.');
+
         $roleId = Role::where('slug', $request->input('role', 'member'))->value('id');
 
         GroupMember::firstOrCreate(

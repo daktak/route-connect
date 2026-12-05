@@ -55,6 +55,7 @@ class GroupInvitationController extends Controller
         ]);
 
         $userId = $request->integer('user_id');
+        abort_unless($userId !== Auth::id(), 422, 'Cannot invite yourself.');
         abort_unless(! $group->isMember(User::find($userId)), 422, 'User is already a member.');
 
         $invitation = GroupInvitation::firstOrCreate(

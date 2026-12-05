@@ -9,7 +9,7 @@
             <form method="POST" action="{{ route('groups.members.store', $group) }}" class="flex flex-wrap gap-3">
                 @csrf
                 <select name="user_id" required class="px-3 py-2 border border-gray-300 rounded-lg">
-                    @foreach($users as $user)
+                    @foreach($users->reject(fn ($user) => $user->id === auth()->id()) as $user)
                         <option value="{{ $user->id }}">{{ $user->name }} ({{ $user->email }})</option>
                     @endforeach
                 </select>
@@ -22,7 +22,7 @@
             <form method="POST" action="{{ route('groups.invitations.store', $group) }}" class="flex flex-wrap gap-3">
                 @csrf
                 <select name="user_id" required class="px-3 py-2 border border-gray-300 rounded-lg">
-                    @foreach($users as $user)
+                    @foreach($users->reject(fn ($user) => $user->id === auth()->id()) as $user)
                         <option value="{{ $user->id }}">{{ $user->name }} ({{ $user->email }})</option>
                     @endforeach
                 </select>

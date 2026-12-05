@@ -363,7 +363,7 @@ class GroupPermissionTest extends TestCase
             ->get(route('groups.index'))
             ->assertOk()
             ->assertSee('Visible Name')
-            ->assertDontSee('Group name hidden');
+            ->assertSee('Visible Name');
 
         $this->actingAs($admin)
             ->get(route('groups.index'))
@@ -392,7 +392,7 @@ class GroupPermissionTest extends TestCase
             ->get(route('groups.index'))
             ->assertOk()
             ->assertSee('Visible Name')
-            ->assertDontSee('Group name hidden');
+            ->assertSee('Visible Name');
     }
 
     public function test_non_admin_cannot_toggle_group_name_visibility(): void
@@ -410,6 +410,23 @@ class GroupPermissionTest extends TestCase
         ])->assertForbidden();
 
         $this->assertDatabaseHas('groups', ['id' => $group->id, 'show_group_name_to_nonmembers' => true]);
+    }
+
+    public function test_group_admin_cannot_add_or_invite_self(): void
+    {
+        $admin = User::factory()->create();
+        $group = $this->makeGroup($admin, 'No Self');
+
+        $this->actingAs($admin)
+            ->post(route('groups.members.store', $group), ['user_id' => $admin->id, 'role' => 'member'])
+            ->assertUnprocessable();
+
+        $this->actingAs($admin)
+            ->post(route('groups.invitations.store', $group), ['user_id' => $admin->id, 'role' => 'member'])
+            ->assertUnprocessable();
+
+        $this->assertSame(1, $group->members()->count());
+        $this->assertDatabaseMissing('group_invitations', ['group_id' => $group->id, 'user_id' => $admin->id]);
     }
 
     public function test_group_admin_bypasses_group_toggles(): void

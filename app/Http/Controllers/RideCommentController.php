@@ -4,6 +4,8 @@ namespace App\Http\Controllers;
 
 use App\Models\GroupRide;
 use App\Models\RideComment;
+use App\Services\GroupPermissionService;
+use App\Support\AppPermissions;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -16,11 +18,17 @@ class RideCommentController extends Controller
 
         try {
             $this->authorize('create', [RideComment::class, $ride]);
-        } catch (AuthorizationException) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Group has disabled comments.',
-            ], 403);
+        } catch (AuthorizationException $exception) {
+            $group = $ride->group;
+
+            if ($group && ! app(GroupPermissionService::class)->can(Auth::user(), AppPermissions::ALLOW_ROUTE_COMMENTS, $group)) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Group has disabled comments.',
+                ], 403);
+            }
+
+            throw $exception;
         }
 
         $request->validate([

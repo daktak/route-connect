@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Group;
+use App\Models\GroupInvitation;
 use App\Models\GroupMember;
 use App\Models\GroupPermission;
 use App\Models\GroupRide;
@@ -140,6 +141,48 @@ class RbacTest extends TestCase
         ])->assertRedirect(route('admin.users.show', $target));
 
         $this->assertDatabaseMissing('user_roles', ['user_id' => $target->id, 'role_id' => $userRoleId]);
+    }
+
+    public function test_group_admin_can_reinvite_a_declined_user(): void
+    {
+        $admin = User::factory()->create();
+        $invited = User::factory()->create();
+        $group = $this->makeGroup($admin, 'Reinvite Group');
+        $memberRoleId = Role::where('slug', 'member')->value('id');
+
+        $invitation = GroupInvitation::create([
+            'group_id' => $group->id,
+            'user_id' => $invited->id,
+            'role_id' => $memberRoleId,
+            'invited_by' => $admin->id,
+            'token' => GroupInvitation::generateToken(),
+            'declined_at' => now(),
+        ]);
+
+        $this->actingAs($admin)
+            ->post(route('groups.invitations.store', $group), ['user_id' => $invited->id, 'role' => 'member'])
+            ->assertRedirect();
+
+        $invitation->refresh();
+
+        $this->assertNull($invitation->declined_at);
+        $this->assertNull($invitation->accepted_at);
+        $this->assertTrue($invitation->isPending());
+    }
+
+    public function test_last_app_admin_role_cannot_be_removed(): void
+    {
+        $admin = User::factory()->create();
+        $appAdminRoleId = Role::where('slug', 'app_admin')->value('id');
+        UserRole::create(['user_id' => $admin->id, 'role_id' => $appAdminRoleId]);
+
+        $this->actingAs($admin)->put(route('admin.users.update', $admin), [
+            'name' => $admin->name,
+            'email' => $admin->email,
+            'roles_submitted' => 1,
+        ])->assertSessionHasErrors('roles');
+
+        $this->assertDatabaseHas('user_roles', ['user_id' => $admin->id, 'role_id' => $appAdminRoleId]);
     }
 
     public function test_groups_disabled_denies_group_permissions(): void

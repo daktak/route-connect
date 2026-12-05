@@ -58,7 +58,7 @@ class GroupInvitationController extends Controller
         abort_unless($userId !== Auth::id(), 422, 'Cannot invite yourself.');
         abort_unless(! $group->isMember(User::find($userId)), 422, 'User is already a member.');
 
-        $invitation = GroupInvitation::firstOrCreate(
+        $invitation = GroupInvitation::firstOrNew(
             ['group_id' => $group->id, 'user_id' => $userId],
             [
                 'role_id' => Role::where('slug', $request->input('role', 'member'))->value('id'),
@@ -68,9 +68,20 @@ class GroupInvitationController extends Controller
             ]
         );
 
-        if ($invitation->wasRecentlyCreated) {
-            User::find($userId)?->notify(new GroupInvitationSent($invitation));
+        if ($invitation->exists && $invitation->isPending()) {
+            return back()->with('success', 'Invitation is already pending.');
         }
+
+        $invitation->fill([
+            'role_id' => Role::where('slug', $request->input('role', 'member'))->value('id'),
+            'invited_by' => Auth::id(),
+            'token' => GroupInvitation::generateToken(),
+            'expires_at' => now()->addDays(14),
+            'accepted_at' => null,
+            'declined_at' => null,
+        ])->save();
+
+        User::find($userId)?->notify(new GroupInvitationSent($invitation));
 
         return back()->with('success', 'Invitation sent.');
     }

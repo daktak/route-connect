@@ -5,6 +5,8 @@ namespace App\Http\Controllers;
 use App\Events\CommentCreated;
 use App\Models\Route;
 use App\Models\RouteComment;
+use App\Services\GroupPermissionService;
+use App\Support\AppPermissions;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -17,11 +19,17 @@ class CommentController extends Controller
 
         try {
             $this->authorize('comment', $route);
-        } catch (AuthorizationException) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Group has disabled comments.',
-            ], 403);
+        } catch (AuthorizationException $exception) {
+            $group = $route->group;
+
+            if ($group && ! app(GroupPermissionService::class)->can(Auth::user(), AppPermissions::ALLOW_ROUTE_COMMENTS, $group)) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Group has disabled comments.',
+                ], 403);
+            }
+
+            throw $exception;
         }
 
         $request->validate([

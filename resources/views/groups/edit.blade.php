@@ -39,5 +39,26 @@
             </div>
             <button type="submit" class="px-4 py-2 bg-primary text-white rounded-lg font-medium hover:bg-primary-hover">Save</button>
         </form>
+
+        <section class="mt-8 bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-red-200 dark:border-red-900 p-6">
+            <h2 class="text-lg font-semibold text-red-700 dark:text-red-300 mb-2">Delete group</h2>
+            <p class="text-sm text-gray-600 dark:text-gray-400 mb-4">Choose what happens to routes created in this group. Routes made public are no longer group-only.</p>
+            <form method="POST" action="{{ route('groups.destroy', $group) }}" class="space-y-3">
+                @csrf
+                @method('DELETE')
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Route handling</label>
+                    <select name="deletion_strategy" required class="w-full px-3 py-2 border border-gray-300 rounded-lg">
+                        <option value="release_content">Make all group routes public</option>
+                        <option value="delete_with_group">Delete all group routes and rides with the group</option>
+                    </select>
+                </div>
+                <label class="flex items-center gap-2 text-sm text-gray-700 dark:text-gray-300">
+                    <input type="checkbox" name="confirmed" value="1" required>
+                    I understand this will delete the group.
+                </label>
+                <button type="submit" class="px-4 py-2 bg-red-600 text-white rounded-lg font-medium hover:bg-red-700">Delete group</button>
+            </form>
+        </section>
     </div>
 </x-app-layout>

@@ -243,6 +243,42 @@ class GroupPermissionTest extends TestCase
         $this->assertTrue($group->isMember($invited->fresh()));
     }
 
+    public function test_group_admin_can_delete_group_make_routes_public_or_delete_routes(): void
+    {
+        $admin = User::factory()->create();
+
+        $group = $this->makeGroup($admin, 'Release Routes');
+        $route = Route::create(['user_id' => $admin->id, 'name' => 'Keep Route', 'group_id' => $group->id, 'is_public' => false, 'visibility' => 'group']);
+
+        $this->actingAs($admin)->delete(route('groups.destroy', $group), [
+            'confirmed' => 1,
+            'deletion_strategy' => 'release_content',
+        ])->assertRedirect(route('groups.index'));
+
+        $this->assertDatabaseHas('routes', [
+            'id' => $route->id,
+            'visibility' => 'public',
+            'is_public' => true,
+            'group_id' => null,
+        ]);
+        $this->assertDatabaseMissing('groups', ['id' => $group->id]);
+    }
+
+    public function test_group_admin_can_delete_group_with_routes(): void
+    {
+        $admin = User::factory()->create();
+        $group = $this->makeGroup($admin, 'Delete Routes');
+        $route = Route::create(['user_id' => $admin->id, 'name' => 'Delete Route', 'group_id' => $group->id]);
+
+        $this->actingAs($admin)->delete(route('groups.destroy', $group), [
+            'confirmed' => 1,
+            'deletion_strategy' => 'delete_with_group',
+        ])->assertRedirect(route('groups.index'));
+
+        $this->assertDatabaseMissing('routes', ['id' => $route->id]);
+        $this->assertDatabaseMissing('groups', ['id' => $group->id]);
+    }
+
     public function test_pending_invitations_only_visible_to_group_admins(): void
     {
         $admin = User::factory()->create();

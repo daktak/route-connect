@@ -175,19 +175,17 @@ class GroupController extends Controller
         $strategy = $request->input('deletion_strategy');
         $confirmed = $request->boolean('confirmed');
 
-        if ($group->hasFutureRides()) {
-            abort_unless($confirmed && in_array($strategy, ['release_content', 'delete_with_group'], true), 422, 'Confirm group deletion.');
+        abort_unless($confirmed && in_array($strategy, ['release_content', 'delete_with_group'], true), 422, 'Confirm group deletion and choose what happens to group routes.');
 
-            if ($strategy === 'release_content') {
-                Route::where('group_id', $group->id)->update([
-                    'visibility' => 'public',
-                    'is_public' => true,
-                    'group_id' => null,
-                ]);
-            } elseif ($strategy === 'delete_with_group') {
-                Route::where('group_id', $group->id)->delete();
-                GroupRide::where('group_id', $group->id)->delete();
-            }
+        if ($strategy === 'release_content') {
+            Route::where('group_id', $group->id)->update([
+                'visibility' => 'public',
+                'is_public' => true,
+                'group_id' => null,
+            ]);
+        } elseif ($strategy === 'delete_with_group') {
+            Route::where('group_id', $group->id)->delete();
+            GroupRide::where('group_id', $group->id)->delete();
         }
 
         $group->delete();

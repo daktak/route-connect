@@ -586,6 +586,39 @@ class RbacTest extends TestCase
         $this->assertDatabaseHas('group_notification_settings', ['group_id' => $group->id, 'event' => GroupNotificationEvents::RIDE_JOINED, 'enabled' => true]);
     }
 
+    public function test_group_creation_accepts_full_settings(): void
+    {
+        Storage::fake('public');
+
+        $user = User::factory()->create();
+        $slug = 'full-group-'.uniqid();
+
+        $this->actingAs($user)->post(route('groups.store'), [
+            'name' => 'Full Group',
+            'slug' => $slug,
+            'description' => 'Description',
+            'external_url' => 'https://discord.gg/example',
+            'join_policy' => 'open',
+            'show_group_name_to_nonmembers' => 1,
+            'allow_route_comments' => 0,
+            'allow_ride_comments' => 1,
+            'allow_route_ratings' => 0,
+            'allow_group_ride_creation' => 1,
+            'allow_group_route_creation' => 0,
+            'logo' => UploadedFile::fake()->image('logo.png'),
+        ])->assertRedirect();
+
+        $group = Group::where('slug', $slug)->firstOrFail();
+
+        $this->assertSame('https://discord.gg/example', $group->external_url);
+        $this->assertSame('open', $group->join_policy);
+        $this->assertTrue($group->show_group_name_to_nonmembers);
+        $this->assertFalse($group->hasPermission('allow_route_comments'));
+        $this->assertTrue($group->hasPermission('allow_ride_comments'));
+        $this->assertNotNull($group->logo_path);
+        Storage::disk('public')->assertExists($group->logo_path);
+    }
+
     public function test_group_admin_can_upload_replace_and_remove_logo(): void
     {
         Storage::fake('public');

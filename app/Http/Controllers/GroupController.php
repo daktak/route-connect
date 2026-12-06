@@ -11,6 +11,7 @@ use App\Models\Permission;
 use App\Models\Role;
 use App\Models\Route;
 use App\Models\User;
+use App\Services\GroupLogoService;
 use App\Support\GroupNotificationEvents;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -45,6 +46,11 @@ class GroupController extends Controller
         return view('groups.create', [
             'users' => User::orderBy('name')->get(['id', 'name', 'email']),
             'canAssignFirstAdmin' => Auth::user()->isAdmin() && ! config('groups.anyone_can_create', true),
+            'matrixConfigured' => $this->matrixConfigured(),
+            'discordConfigured' => $this->discordConfigured(),
+            'systemNotificationsConfigured' => $this->systemNotificationsConfigured(),
+            'notificationEvents' => GroupNotificationEvents::labels(),
+            'openRidesEvent' => GroupNotificationEvents::OPEN_RIDES,
         ]);
     }
 
@@ -56,6 +62,47 @@ class GroupController extends Controller
             'name' => 'required|string|max:255',
             'slug' => 'nullable|string|max:255|unique:groups,slug',
             'description' => 'nullable|string',
+            'external_url' => ['nullable', 'string', 'max:2048', function ($attribute, $value, $fail) {
+                if (! $value) {
+                    return;
+                }
+
+                $parts = parse_url($value);
+                $scheme = strtolower($parts['scheme'] ?? '');
+                $host = strtolower($parts['host'] ?? '');
+
+                if (! in_array($scheme, ['http', 'https'], true) || $host === '') {
+                    $fail('The group link must be a valid HTTP or HTTPS URL.');
+                }
+            }],
+            'join_policy' => 'nullable|in:open,request,invite',
+            'show_group_name_to_nonmembers' => 'nullable|boolean',
+            'include_in_system_notifications' => 'nullable|boolean',
+            'matrix_room_id' => 'nullable|string|max:255',
+            'matrix_notifications_mode' => 'nullable|in:group,group_and_open',
+            'discord_webhook_url' => ['nullable', 'url', 'max:2048', function ($attribute, $value, $fail) {
+                if (! $value) {
+                    return;
+                }
+
+                $parts = parse_url($value);
+                $host = strtolower($parts['host'] ?? '');
+                $scheme = strtolower($parts['scheme'] ?? '');
+
+                if ($scheme !== 'https' || ! in_array($host, ['discord.com', 'www.discord.com', 'discordapp.com', 'www.discordapp.com'], true)) {
+                    $fail('The Discord webhook URL must be an HTTPS Discord webhook.');
+                }
+            }],
+            'discord_notifications_mode' => 'nullable|in:group,group_and_open',
+            'allow_route_comments' => 'nullable|boolean',
+            'allow_ride_comments' => 'nullable|boolean',
+            'allow_route_ratings' => 'nullable|boolean',
+            'allow_group_ride_creation' => 'nullable|boolean',
+            'allow_group_route_creation' => 'nullable|boolean',
+            'notification_settings' => 'nullable|array',
+            'notification_settings.*' => 'boolean',
+            'notification_settings_submitted' => 'nullable|boolean',
+            'logo' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
             'first_group_admin_user_id' => 'nullable|integer|exists:users,id',
         ]);
 
@@ -74,6 +121,14 @@ class GroupController extends Controller
             'slug' => $slug,
             'description' => $request->input('description'),
             'created_by' => Auth::id(),
+            'external_url' => $request->input('external_url') ?: null,
+            'join_policy' => $request->input('join_policy', 'invite'),
+            'show_group_name_to_nonmembers' => $request->boolean('show_group_name_to_nonmembers'),
+            'include_in_system_notifications' => $this->systemNotificationsConfigured() && $request->boolean('include_in_system_notifications'),
+            'matrix_room_id' => $this->matrixConfigured() ? $request->input('matrix_room_id') : null,
+            'matrix_notifications_mode' => $this->matrixConfigured() ? $request->input('matrix_notifications_mode', 'group') : 'group',
+            'discord_webhook_url' => $this->discordConfigured() ? $request->input('discord_webhook_url') : null,
+            'discord_notifications_mode' => $this->discordConfigured() ? $request->input('discord_notifications_mode', 'group') : 'group',
         ]);
 
         $adminRoleId = Role::where('slug', 'admin')->value('id');
@@ -98,6 +153,16 @@ class GroupController extends Controller
         }
 
         $this->seedDefaultPermissions($group->id);
+
+        foreach (['allow_route_comments', 'allow_ride_comments', 'allow_route_ratings', 'allow_group_ride_creation', 'allow_group_route_creation'] as $permission) {
+            $this->setPermission($group->id, $permission, $request->boolean($permission));
+        }
+
+        $this->syncNotificationSettings($group, $request);
+
+        if ($request->hasFile('logo')) {
+            app(GroupLogoService::class)->update($group, $request->file('logo'));
+        }
 
         return redirect()->route('groups.show', $group)->with('success', 'Group created.');
     }
@@ -185,6 +250,7 @@ class GroupController extends Controller
             'notification_settings_submitted' => 'nullable|boolean',
             'include_in_system_notifications' => 'nullable|boolean',
             'allow_route_comments' => 'nullable|boolean',
+            'allow_ride_comments' => 'nullable|boolean',
             'allow_route_ratings' => 'nullable|boolean',
             'allow_group_ride_creation' => 'nullable|boolean',
             'allow_group_route_creation' => 'nullable|boolean',
@@ -222,28 +288,13 @@ class GroupController extends Controller
         ]);
 
         $this->setPermission($group->id, 'allow_route_comments', $request->boolean('allow_route_comments'));
+        $this->setPermission($group->id, 'allow_ride_comments', $request->boolean('allow_ride_comments'));
         $this->setPermission($group->id, 'allow_route_ratings', $request->boolean('allow_route_ratings'));
         $this->setPermission($group->id, 'allow_ride_comments', $request->boolean('allow_ride_comments'));
         $this->setPermission($group->id, 'allow_group_ride_creation', $request->boolean('allow_group_ride_creation'));
         $this->setPermission($group->id, 'allow_group_route_creation', $request->boolean('allow_group_route_creation'));
 
-        if ($request->boolean('notification_settings_submitted') && ($this->matrixNotificationsAvailable($group) || $this->discordNotificationsAvailable($group))) {
-            $modes = [
-                $request->input('matrix_notifications_mode', $group->matrix_notifications_mode),
-                $request->input('discord_notifications_mode', $group->discord_notifications_mode),
-            ];
-
-            foreach (GroupNotificationEvents::all() as $event) {
-                if ($event === GroupNotificationEvents::OPEN_RIDES && ! in_array('group_and_open', $modes, true)) {
-                    continue;
-                }
-
-                GroupNotificationSetting::updateOrCreate(
-                    ['group_id' => $group->id, 'event' => $event],
-                    ['enabled' => $request->boolean("notification_settings.$event")]
-                );
-            }
-        }
+        $this->syncNotificationSettings($group, $request);
 
         return redirect()->route('groups.show', $group)->with('success', 'Group updated.');
     }
@@ -290,6 +341,33 @@ class GroupController extends Controller
     private function discordNotificationsAvailable(Group $group): bool
     {
         return $this->discordConfigured() && filled($group->discord_webhook_url);
+    }
+
+    private function syncNotificationSettings(Group $group, Request $request): void
+    {
+        if (! $request->boolean('notification_settings_submitted')) {
+            return;
+        }
+
+        if (! $this->matrixNotificationsAvailable($group) && ! $this->discordNotificationsAvailable($group)) {
+            return;
+        }
+
+        $modes = [
+            $request->input('matrix_notifications_mode', $group->matrix_notifications_mode),
+            $request->input('discord_notifications_mode', $group->discord_notifications_mode),
+        ];
+
+        foreach (GroupNotificationEvents::all() as $event) {
+            if ($event === GroupNotificationEvents::OPEN_RIDES && ! in_array('group_and_open', $modes, true)) {
+                continue;
+            }
+
+            GroupNotificationSetting::updateOrCreate(
+                ['group_id' => $group->id, 'event' => $event],
+                ['enabled' => $request->boolean("notification_settings.$event")]
+            );
+        }
     }
 
     private function matrixConfigured(): bool

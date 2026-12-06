@@ -9,7 +9,7 @@ use Illuminate\Support\Str;
 class GroupInvitation extends Model
 {
     protected $fillable = [
-        'group_id', 'user_id', 'role_id', 'invited_by', 'token', 'expires_at', 'accepted_at', 'declined_at',
+        'group_id', 'user_id', 'email', 'role_id', 'invited_by', 'token', 'expires_at', 'accepted_at', 'declined_at',
     ];
 
     protected $casts = [
@@ -43,6 +43,20 @@ class GroupInvitation extends Model
         return $this->accepted_at === null
             && $this->declined_at === null
             && ($this->expires_at === null || $this->expires_at->isFuture());
+    }
+
+    public function inviteeEmail(): ?string
+    {
+        return $this->email ?: $this->user?->email;
+    }
+
+    public function matchesUser(User $user): bool
+    {
+        if ($this->user_id !== null) {
+            return $this->user_id === $user->id;
+        }
+
+        return $this->email !== null && strcasecmp($this->email, $user->email) === 0;
     }
 
     public static function generateToken(): string

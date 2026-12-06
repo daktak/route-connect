@@ -87,6 +87,7 @@ Route::post('/rides/{ride}/vote', [RideRouteVoteController::class, 'store'])->na
 Route::middleware('auth')->group(function () {
     Route::post('/rides/{ride}/invitations', [RideInvitationController::class, 'store'])->name('rides.invitations.store');
     Route::delete('/rides/{ride}/invitations/{invitation}', [RideInvitationController::class, 'destroy'])->name('rides.invitations.destroy');
+    Route::get('/ride-invitations/{invitation}/accept', [RideInvitationController::class, 'showAccept'])->name('ride-invitations.accept.show');
     Route::post('/ride-invitations/{invitation}/accept', [RideInvitationController::class, 'accept'])->name('ride-invitations.accept');
     Route::post('/ride-invitations/{invitation}/decline', [RideInvitationController::class, 'decline'])->name('ride-invitations.decline');
 });

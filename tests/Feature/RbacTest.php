@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Jobs\SendDiscordMessage;
 use App\Jobs\SendMatrixMessage;
+use App\Mail\GroupInvitationEmail;
 use App\Models\Group;
 use App\Models\GroupInvitation;
 use App\Models\GroupJoinRequest;
@@ -14,6 +15,7 @@ use App\Models\GroupRide;
 use App\Models\Permission;
 use App\Models\RideAttendee;
 use App\Models\RideComment;
+use App\Models\RideInvitation;
 use App\Models\Role;
 use App\Models\Route;
 use App\Models\User;
@@ -32,6 +34,7 @@ use App\Services\GroupPermissionService;
 use App\Support\GroupNotificationEvents;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
@@ -425,6 +428,110 @@ class RbacTest extends TestCase
             ->get(route('groups.edit', $group))
             ->assertOk()
             ->assertDontSee('Also send group notifications to site-wide Discord/Matrix');
+    }
+
+    public function test_group_admin_can_invite_unregistered_email(): void
+    {
+        $this->configureMail();
+        Mail::fake();
+
+        $admin = User::factory()->create();
+        $group = $this->makeGroup($admin, 'Email Invite Group');
+
+        $this->actingAs($admin)
+            ->post(route('groups.invitations.store', $group), ['email' => 'newperson@example.com', 'role' => 'member'])
+            ->assertRedirect();
+
+        $invitation = GroupInvitation::where('group_id', $group->id)->firstOrFail();
+
+        $this->assertNull($invitation->user_id);
+        $this->assertSame('newperson@example.com', $invitation->email);
+        Mail::assertQueued(GroupInvitationEmail::class);
+    }
+
+    public function test_email_group_invitation_can_be_accepted_after_signup(): void
+    {
+        $admin = User::factory()->create();
+        $invited = User::factory()->create(['email' => 'invited@example.com']);
+        $group = $this->makeGroup($admin, 'Email Accept Group');
+        $invitation = GroupInvitation::create([
+            'group_id' => $group->id,
+            'email' => 'invited@example.com',
+            'role_id' => Role::where('slug', 'member')->value('id'),
+            'invited_by' => $admin->id,
+            'token' => GroupInvitation::generateToken(),
+            'expires_at' => now()->addDays(14),
+        ]);
+
+        $this->actingAs($invited)
+            ->get(route('group-invitations.accept.show', ['invitation' => $invitation, 'token' => $invitation->token]))
+            ->assertOk();
+
+        $this->actingAs($invited)
+            ->post(route('group-invitations.accept', ['invitation' => $invitation, 'token' => $invitation->token]))
+            ->assertRedirect(route('groups.show', $group));
+
+        $this->assertTrue($group->isMember($invited->fresh()));
+        $this->assertSame($invited->id, $invitation->fresh()->user_id);
+    }
+
+    public function test_email_group_invitation_requires_token(): void
+    {
+        $admin = User::factory()->create();
+        $invited = User::factory()->create(['email' => 'invited@example.com']);
+        $group = $this->makeGroup($admin, 'Token Group');
+        $invitation = GroupInvitation::create([
+            'group_id' => $group->id,
+            'email' => 'invited@example.com',
+            'role_id' => Role::where('slug', 'member')->value('id'),
+            'invited_by' => $admin->id,
+            'token' => GroupInvitation::generateToken(),
+            'expires_at' => now()->addDays(14),
+        ]);
+
+        $this->actingAs($invited)
+            ->get(route('group-invitations.accept.show', $invitation))
+            ->assertNotFound();
+    }
+
+    public function test_ride_invitation_email_can_be_accepted(): void
+    {
+        $organizer = User::factory()->create();
+        $invited = User::factory()->create(['email' => 'rider@example.com']);
+        $route = Route::create(['user_id' => $organizer->id, 'name' => 'Ride Route']);
+        $ride = GroupRide::create([
+            'route_id' => $route->id,
+            'organizer_id' => $organizer->id,
+            'title' => 'Invite Ride',
+            'ride_date' => now()->addDay(),
+            'status' => 'planned',
+            'version' => 1,
+            'visibility' => 'invite_only',
+        ]);
+        $invitation = RideInvitation::create([
+            'group_ride_id' => $ride->id,
+            'email' => 'rider@example.com',
+            'invited_by' => $organizer->id,
+            'token' => RideInvitation::generateToken(),
+            'expires_at' => now()->addDays(14),
+        ]);
+
+        $this->actingAs($invited)
+            ->get(route('ride-invitations.accept.show', ['invitation' => $invitation, 'token' => $invitation->token]))
+            ->assertOk();
+
+        $this->actingAs($invited)
+            ->post(route('ride-invitations.accept', ['invitation' => $invitation, 'token' => $invitation->token]))
+            ->assertRedirect(route('rides.show', $ride));
+
+        $this->assertSame($invited->id, $invitation->fresh()->user_id);
+        $this->assertNotNull($invitation->fresh()->accepted_at);
+        $this->assertDatabaseHas('ride_attendees', [
+            'group_ride_id' => $ride->id,
+            'user_id' => $invited->id,
+            'ride_version' => $ride->version,
+            'status' => 'confirmed',
+        ]);
     }
 
     public function test_open_group_policy_allows_immediate_join(): void
@@ -830,6 +937,15 @@ class RbacTest extends TestCase
         $this->assertFalse(app(GroupPermissionService::class)->canViewRoute($outsider, $route));
         $this->assertFalse(app(RoutePolicy::class)->view($outsider, $route));
         $this->assertFalse(app(RidePolicy::class)->view($outsider, $ride));
+    }
+
+    private function configureMail(): void
+    {
+        config([
+            'mail.default' => 'smtp',
+            'mail.from.address' => 'noreply@example.test',
+            'mail.mailers.smtp.host' => 'smtp.example.test',
+        ]);
     }
 
     private function makeGroup(User $admin, string $name): Group

@@ -9,10 +9,11 @@ use Illuminate\Support\Str;
 class RideInvitation extends Model
 {
     protected $fillable = [
-        'group_ride_id', 'user_id', 'invited_by', 'token', 'accepted_at', 'declined_at',
+        'group_ride_id', 'user_id', 'email', 'invited_by', 'token', 'expires_at', 'accepted_at', 'declined_at',
     ];
 
     protected $casts = [
+        'expires_at' => 'datetime',
         'accepted_at' => 'datetime',
         'declined_at' => 'datetime',
     ];
@@ -34,7 +35,23 @@ class RideInvitation extends Model
 
     public function isPending(): bool
     {
-        return $this->accepted_at === null && $this->declined_at === null;
+        return $this->accepted_at === null
+            && $this->declined_at === null
+            && ($this->expires_at === null || $this->expires_at->isFuture());
+    }
+
+    public function inviteeEmail(): ?string
+    {
+        return $this->email ?: $this->user?->email;
+    }
+
+    public function matchesUser(User $user): bool
+    {
+        if ($this->user_id !== null) {
+            return $this->user_id === $user->id;
+        }
+
+        return $this->email !== null && strcasecmp($this->email, $user->email) === 0;
     }
 
     public static function generateToken(): string

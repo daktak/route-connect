@@ -9,8 +9,8 @@
                 <li class="bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-gray-100 dark:border-gray-800 p-4 flex justify-between gap-4">
                     <span>{{ $invitation->group?->name }}</span>
                     <span class="space-x-2">
-                        <a href="{{ route('group-invitations.accept.show', $invitation) }}" class="text-primary">Accept</a>
-                        <form method="POST" action="{{ route('group-invitations.decline', $invitation) }}" class="inline">
+                        <a href="{{ route('group-invitations.accept.show', ['invitation' => $invitation, 'token' => $invitation->token]) }}" class="text-primary">Accept</a>
+                        <form method="POST" action="{{ route('group-invitations.decline', ['invitation' => $invitation, 'token' => $invitation->token]) }}" class="inline">
                             @csrf
                             <button class="text-red-600">Decline</button>
                         </form>

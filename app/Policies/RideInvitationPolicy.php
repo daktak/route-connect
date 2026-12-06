@@ -37,7 +37,7 @@ class RideInvitationPolicy
 
     private function canRespond(User $user, RideInvitation $invitation): bool
     {
-        if ($invitation->user_id !== $user->id || ! $invitation->isPending()) {
+        if (! $invitation->matchesUser($user) || ! $invitation->isPending()) {
             return false;
         }
 

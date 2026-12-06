@@ -346,6 +346,20 @@
                     </div>
                 </div>
 
+                @can('create', [App\Models\RideInvitation::class, $ride])
+                    <div class="bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-gray-100 dark:border-gray-800 p-6">
+                        <h3 class="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-3">Invite by email</h3>
+                        <form method="POST" action="{{ route('rides.invitations.store', $ride) }}" class="flex flex-col sm:flex-row gap-3">
+                            @csrf
+                            <input type="email" name="email" required placeholder="name@example.com" class="flex-1 px-3 py-2 border border-gray-300 rounded-lg">
+                            <button type="submit" class="px-4 py-2 bg-primary text-white rounded-lg font-medium hover:bg-primary-hover">Send invitation</button>
+                        </form>
+                        @error('email')
+                            <p class="mt-1 text-red-600 text-sm">{{ $message }}</p>
+                        @enderror
+                    </div>
+                @endcan
+
                 <!-- Comments -->
                 <div class="bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-gray-100 dark:border-gray-800 p-6">
                     <h3 class="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-4">Comments ({{ $ride->comments()->count() }})</h3>

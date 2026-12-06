@@ -15,12 +15,12 @@ class GroupInvitationPolicy
 
     public function accept(User $user, GroupInvitation $invitation): bool
     {
-        return config('groups.enabled', true) && $invitation->user_id === $user->id && $invitation->isPending();
+        return config('groups.enabled', true) && $invitation->matchesUser($user) && $invitation->isPending();
     }
 
     public function decline(User $user, GroupInvitation $invitation): bool
     {
-        return config('groups.enabled', true) && $invitation->user_id === $user->id && $invitation->isPending();
+        return config('groups.enabled', true) && $invitation->matchesUser($user) && $invitation->isPending();
     }
 
     public function cancel(User $user, GroupInvitation $invitation): bool

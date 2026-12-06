@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Events\RideCancelled;
 use App\Events\RideChanged;
 use App\Events\RideCreated;
+use App\Mail\RideInvitationEmail;
 use App\Models\Group;
 use App\Models\GroupRide;
 use App\Models\GroupRideRouteOption;
@@ -15,6 +16,7 @@ use App\Models\User;
 use App\Notifications\RideInvited;
 use App\Policies\RidePolicy;
 use App\Services\AirQualityService;
+use App\Services\EmailNotificationService;
 use App\Services\GroupPermissionService;
 use App\Services\RecurrenceService;
 use App\Services\TimezoneService;
@@ -23,6 +25,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
@@ -138,6 +141,7 @@ class RideController extends Controller
             'visibility' => ['nullable', Rule::in(['open', 'group', 'invite_only'])],
             'invited_user_ids' => 'nullable|array',
             'invited_user_ids.*' => 'integer|exists:users,id',
+            'invite_email' => 'nullable|email|max:255',
             'recurrence' => 'nullable|array',
             'recurrence.freq' => 'nullable|in:daily,weekly,fortnightly,monthly',
             'recurrence.until' => 'nullable|date|after:ride_date|before:+3 months',
@@ -242,6 +246,10 @@ class RideController extends Controller
         $invitedUserIds = array_values(array_unique(array_map('intval', $request->input('invited_user_ids', []))));
         $this->syncRideInvitations($root, $invitedUserIds, Auth::id());
 
+        if ($request->filled('invite_email')) {
+            $this->syncRideEmailInvitations($root, [$request->input('invite_email')], Auth::id());
+        }
+
         event(new RideCreated($root, Auth::user()));
 
         // Generate occurrences
@@ -286,6 +294,10 @@ class RideController extends Controller
                 $this->syncMeetingPoints($occ, $request->input('meeting_points', []));
 
                 $this->syncRideInvitations($occ, $invitedUserIds, Auth::id());
+
+                if ($request->filled('invite_email')) {
+                    $this->syncRideEmailInvitations($occ, [$request->input('invite_email')], Auth::id());
+                }
 
                 event(new RideCreated($occ, Auth::user()));
             }
@@ -378,6 +390,7 @@ class RideController extends Controller
             'visibility' => ['nullable', Rule::in(['open', 'group', 'invite_only'])],
             'invited_user_ids' => 'nullable|array',
             'invited_user_ids.*' => 'integer|exists:users,id',
+            'invite_email' => 'nullable|email|max:255',
             'meeting_points' => 'nullable|array|max:20',
             'meeting_points.*.id' => 'nullable|integer|exists:ride_meeting_points,id',
             'meeting_points.*.name' => 'nullable|string|max:255',
@@ -490,6 +503,10 @@ class RideController extends Controller
         $invitedUserIds = array_values(array_unique(array_map('intval', $request->input('invited_user_ids', []))));
         $this->syncRideInvitations($ride->fresh(), $invitedUserIds, Auth::id());
 
+        if ($request->filled('invite_email')) {
+            $this->syncRideEmailInvitations($ride->fresh(), [$request->input('invite_email')], Auth::id());
+        }
+
         if ($criticalChanged) {
             event(new RideChanged(
                 $ride,
@@ -574,6 +591,57 @@ class RideController extends Controller
 
         return redirect()->route('rides.index')
             ->with('success', 'Ride cancelled!');
+    }
+
+    private function syncRideEmailInvitations(GroupRide $ride, array $emails, ?int $invitedBy): void
+    {
+        $emails = collect($emails)
+            ->map(fn ($email) => strtolower(trim((string) $email)))
+            ->filter()
+            ->unique()
+            ->reject(fn ($email) => $invitedBy && Auth::user() && strcasecmp($email, Auth::user()->email) === 0);
+
+        foreach ($emails as $email) {
+            $user = User::whereRaw('lower(email) = ?', [$email])->first();
+
+            if ($user) {
+                $invitation = RideInvitation::firstOrCreate(
+                    ['group_ride_id' => $ride->id, 'user_id' => $user->id],
+                    ['invited_by' => $invitedBy, 'token' => RideInvitation::generateToken(), 'expires_at' => now()->addDays(14)]
+                );
+
+                if ($invitation->wasRecentlyCreated) {
+                    $user->notify(new RideInvited($ride, $invitation));
+                }
+
+                continue;
+            }
+
+            abort_unless(app(EmailNotificationService::class)->mailConfigured(), 422, 'Mail is not configured.');
+
+            $invitation = RideInvitation::where('group_ride_id', $ride->id)
+                ->whereNull('user_id')
+                ->whereRaw('lower(email) = ?', [$email])
+                ->first();
+
+            if ($invitation?->isPending()) {
+                continue;
+            }
+
+            $invitation ??= new RideInvitation(['group_ride_id' => $ride->id]);
+
+            $invitation->fill([
+                'user_id' => null,
+                'email' => $email,
+                'invited_by' => $invitedBy,
+                'token' => RideInvitation::generateToken(),
+                'expires_at' => now()->addDays(14),
+                'accepted_at' => null,
+                'declined_at' => null,
+            ])->save();
+
+            Mail::to($email)->queue(new RideInvitationEmail($invitation));
+        }
     }
 
     private function syncRideInvitations(GroupRide $ride, array $invitedUserIds, ?int $invitedBy): void

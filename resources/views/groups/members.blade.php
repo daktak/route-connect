@@ -25,11 +25,13 @@
                     :multiple="false"
                     label="Invite member"
                 />
-                <select name="role" class="px-3 py-2 border border-gray-300 rounded-lg">
-                    <option value="member">Member</option>
-                    <option value="admin">Admin</option>
-                </select>
                 <button type="submit" class="px-4 py-2 border border-gray-300 rounded-lg">Invite</button>
+            </form>
+            <form method="POST" action="{{ route('groups.invitations.store', $group) }}" class="space-y-3">
+                @csrf
+                <label class="block text-sm font-medium text-gray-700 dark:text-gray-300">Invite by email</label>
+                <input type="email" name="email" required placeholder="name@example.com" class="w-full px-3 py-2 border border-gray-300 rounded-lg">
+                <button type="submit" class="px-4 py-2 border border-gray-300 rounded-lg">Send email invite</button>
             </form>
         </section>
 
@@ -64,7 +66,7 @@
             <ul class="space-y-2">
                 @forelse($pendingInvitations as $invitation)
                     <li class="flex justify-between gap-3">
-                        <span>{{ $invitation->user?->name }} <span class="text-gray-400">{{ $invitation->role?->slug }}</span></span>
+                        <span>{{ $invitation->user?->name ?? $invitation->email }} <span class="text-gray-400">{{ $invitation->role?->slug }}</span></span>
                         <form method="POST" action="{{ route('groups.invitations.destroy', [$group, $invitation]) }}">
                             @csrf @method('DELETE')
                             <button class="text-red-600">Cancel</button>

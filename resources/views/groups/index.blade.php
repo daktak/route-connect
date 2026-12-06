@@ -14,6 +14,7 @@
             <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                 @forelse($groups->filter(fn ($group) => $memberGroupIds->contains($group->id)) as $group)
                     <a href="{{ route('groups.show', $group) }}" class="block bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-gray-100 dark:border-gray-800 p-5 hover:border-primary">
+                        <div class="mb-3">@include('groups.partials.logo', ['group' => $group, 'size' => 'w-12 h-12'])</div>
                         <h3 class="font-semibold text-gray-900 dark:text-gray-100">{{ $group->name }}</h3>
                         <p class="text-sm text-gray-500 mt-1">{{ $group->description }}</p>
                         <p class="text-xs text-gray-400 mt-2">{{ $group->members->count() }} members</p>
@@ -36,12 +37,14 @@
                     @endphp
                     @if($canViewGroup)
                         <a href="{{ route('groups.show', $group) }}" class="block bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-gray-100 dark:border-gray-800 p-5 hover:border-primary">
+                            <div class="mb-3">@include('groups.partials.logo', ['group' => $group, 'size' => 'w-12 h-12'])</div>
                             <h3 class="font-semibold text-gray-900 dark:text-gray-100">{{ $group->name }}</h3>
                             <p class="text-sm text-gray-500 mt-1">{{ $group->description }}</p>
                             <p class="text-xs text-gray-400 mt-2">{{ $group->members->count() }} members</p>
                         </a>
                     @else
                         <div class="block bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-gray-100 dark:border-gray-800 p-5">
+                            <div class="mb-3">@include('groups.partials.logo', ['group' => $group, 'size' => 'w-12 h-12'])</div>
                             <h3 class="font-semibold text-gray-900 dark:text-gray-100">{{ $group->name }}</h3>
                             <p class="text-sm text-gray-500 mt-1">{{ $group->description }}</p>
                             <p class="text-xs text-gray-400 mt-2">{{ $group->members->count() }} members</p>

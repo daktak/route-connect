@@ -56,6 +56,8 @@ final class AppPermissions
 
     public const GROUP_DISCORD_UPDATE = 'group.discord.update';
 
+    public const GROUP_LOGO_UPDATE = 'group.logo.update';
+
     public const ALLOW_ROUTE_COMMENTS = 'allow_route_comments';
 
     public const ALLOW_RIDE_COMMENTS = 'allow_ride_comments';

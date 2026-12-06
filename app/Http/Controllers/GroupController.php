@@ -14,6 +14,7 @@ use App\Models\User;
 use App\Support\GroupNotificationEvents;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
 class GroupController extends Controller
@@ -251,6 +252,10 @@ class GroupController extends Controller
         } elseif ($strategy === 'delete_with_group') {
             Route::where('group_id', $group->id)->delete();
             GroupRide::where('group_id', $group->id)->delete();
+        }
+
+        if ($group->logo_path) {
+            Storage::disk('public')->delete($group->logo_path);
         }
 
         $group->delete();

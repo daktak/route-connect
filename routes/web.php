@@ -7,6 +7,7 @@ use App\Http\Controllers\GpxController;
 use App\Http\Controllers\GroupController;
 use App\Http\Controllers\GroupInvitationController;
 use App\Http\Controllers\GroupJoinController;
+use App\Http\Controllers\GroupLogoController;
 use App\Http\Controllers\GroupMemberController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\ProfileController;
@@ -106,6 +107,8 @@ if (config('groups.enabled', true)) {
         Route::put('/groups/{group}', [GroupController::class, 'update'])->name('groups.update');
         Route::patch('/groups/{group}', [GroupController::class, 'update']);
         Route::delete('/groups/{group}', [GroupController::class, 'destroy'])->name('groups.destroy');
+        Route::post('/groups/{group}/logo', [GroupLogoController::class, 'update'])->name('groups.logo.update');
+        Route::delete('/groups/{group}/logo', [GroupLogoController::class, 'destroy'])->name('groups.logo.destroy');
 
         Route::get('/groups/{group}/members', [GroupMemberController::class, 'index'])->name('groups.members.index');
         Route::post('/groups/{group}/members', [GroupMemberController::class, 'store'])->name('groups.members.store');

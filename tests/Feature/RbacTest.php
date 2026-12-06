@@ -31,8 +31,10 @@ use App\Services\GroupNotificationService;
 use App\Services\GroupPermissionService;
 use App\Support\GroupNotificationEvents;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Queue;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Tests\TestCase;
 
@@ -582,6 +584,79 @@ class RbacTest extends TestCase
 
         $this->assertDatabaseHas('group_notification_settings', ['group_id' => $group->id, 'event' => GroupNotificationEvents::RIDE_CREATED, 'enabled' => false]);
         $this->assertDatabaseHas('group_notification_settings', ['group_id' => $group->id, 'event' => GroupNotificationEvents::RIDE_JOINED, 'enabled' => true]);
+    }
+
+    public function test_group_admin_can_upload_replace_and_remove_logo(): void
+    {
+        Storage::fake('public');
+
+        $admin = User::factory()->create();
+        $group = $this->makeGroup($admin, 'Logo Group');
+
+        $this->actingAs($admin)
+            ->post(route('groups.logo.update', $group), ['logo' => UploadedFile::fake()->image('logo.png', 100, 100)])
+            ->assertRedirect();
+
+        $group->refresh();
+        $firstPath = $group->logo_path;
+
+        $this->assertNotNull($firstPath);
+        Storage::disk('public')->assertExists($firstPath);
+
+        $this->actingAs($admin)
+            ->post(route('groups.logo.update', $group), ['logo' => UploadedFile::fake()->image('new.webp', 100, 100)])
+            ->assertRedirect();
+
+        $group->refresh();
+        $secondPath = $group->logo_path;
+
+        $this->assertNotSame($firstPath, $secondPath);
+        Storage::disk('public')->assertMissing($firstPath);
+        Storage::disk('public')->assertExists($secondPath);
+
+        $this->actingAs($admin)
+            ->delete(route('groups.logo.destroy', $group))
+            ->assertRedirect();
+
+        $this->assertNull($group->fresh()->logo_path);
+        Storage::disk('public')->assertMissing($secondPath);
+    }
+
+    public function test_non_admin_cannot_change_group_logo(): void
+    {
+        Storage::fake('public');
+
+        $admin = User::factory()->create();
+        $member = User::factory()->create();
+        $group = $this->makeGroup($admin, 'Logo Permissions');
+        $this->addMember($group, $member, 'member');
+
+        $this->actingAs($member)
+            ->post(route('groups.logo.update', $group), ['logo' => UploadedFile::fake()->image('logo.png')])
+            ->assertForbidden();
+
+        $this->assertNull($group->fresh()->logo_path);
+    }
+
+    public function test_hidden_group_logo_is_not_rendered_to_nonmembers(): void
+    {
+        Storage::fake('public');
+
+        $admin = User::factory()->create();
+        $outsider = User::factory()->create();
+        $group = $this->makeGroup($admin, 'Hidden Logo');
+        $group->update(['show_group_name_to_nonmembers' => false]);
+
+        $this->actingAs($admin)
+            ->post(route('groups.logo.update', $group), ['logo' => UploadedFile::fake()->image('logo.png')])
+            ->assertRedirect();
+
+        $logoUrl = $group->fresh()->logoUrl();
+
+        $this->actingAs($outsider)
+            ->get(route('groups.index'))
+            ->assertOk()
+            ->assertDontSee($logoUrl, false);
     }
 
     public function test_groups_disabled_denies_group_permissions(): void

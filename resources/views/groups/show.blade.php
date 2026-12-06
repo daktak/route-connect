@@ -1,9 +1,12 @@
 <x-app-layout>
     <x-slot name="header">
         <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-            <div>
-                <h1 class="text-3xl font-bold text-gray-900 dark:text-gray-100">{{ $group->name }}</h1>
-                <p class="text-gray-600 dark:text-gray-400 mt-1">{{ $group->description }}</p>
+            <div class="flex items-center gap-4">
+                @include('groups.partials.logo', ['group' => $group, 'size' => 'w-20 h-20'])
+                <div>
+                    <h1 class="text-3xl font-bold text-gray-900 dark:text-gray-100">{{ $group->name }}</h1>
+                    <p class="text-gray-600 dark:text-gray-400 mt-1">{{ $group->description }}</p>
+                </div>
             </div>
             <div class="flex gap-2">
                 @if($isAdmin)

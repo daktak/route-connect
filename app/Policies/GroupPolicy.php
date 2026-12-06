@@ -74,6 +74,12 @@ class GroupPolicy
             && app(GroupPermissionService::class)->can($user, 'group.discord.update', $group);
     }
 
+    public function updateLogo(User $user, Group $group): bool
+    {
+        return config('groups.enabled', true)
+            && app(GroupPermissionService::class)->can($user, 'group.logo.update', $group);
+    }
+
     public function updateNotifications(User $user, Group $group): bool
     {
         return config('groups.enabled', true)

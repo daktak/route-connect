@@ -6,11 +6,13 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 
 class Group extends Model
 {
     protected $fillable = [
-        'name', 'slug', 'description', 'created_by', 'matrix_room_id', 'matrix_notifications_mode', 'show_group_name_to_nonmembers', 'discord_webhook_url', 'discord_notifications_mode', 'include_in_system_notifications', 'join_policy',
+        'name', 'slug', 'description', 'created_by', 'matrix_room_id', 'matrix_notifications_mode', 'show_group_name_to_nonmembers', 'discord_webhook_url', 'discord_notifications_mode', 'include_in_system_notifications', 'join_policy', 'logo_path',
     ];
 
     protected $casts = [
@@ -18,6 +20,21 @@ class Group extends Model
         'show_group_name_to_nonmembers' => 'boolean',
         'include_in_system_notifications' => 'boolean',
     ];
+
+    public function logoUrl(): ?string
+    {
+        return $this->logo_path ? Storage::disk('public')->url($this->logo_path) : null;
+    }
+
+    public function logoUrlFor(?User $user): ?string
+    {
+        return $this->showGroupNameTo($user) ? $this->logoUrl() : null;
+    }
+
+    public function logoInitial(): string
+    {
+        return Str::upper(Str::substr($this->name, 0, 1));
+    }
 
     public function creator(): BelongsTo
     {

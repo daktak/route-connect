@@ -100,6 +100,28 @@
             <button type="submit" class="px-4 py-2 bg-primary text-white rounded-lg font-medium hover:bg-primary-hover">Save</button>
         </form>
 
+        <section class="mt-8 bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-gray-100 dark:border-gray-800 p-6">
+            <h2 class="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-4">Group logo</h2>
+            <div class="mb-4">
+                @include('groups.partials.logo', ['group' => $group, 'size' => 'w-16 h-16'])
+            </div>
+            <form method="POST" action="{{ route('groups.logo.update', $group) }}" enctype="multipart/form-data" class="flex flex-wrap items-center gap-3">
+                @csrf
+                <input type="file" name="logo" accept="image/jpeg,image/png,image/webp" required class="text-sm">
+                <button type="submit" class="px-4 py-2 bg-primary text-white rounded-lg">Upload logo</button>
+            </form>
+            @error('logo')
+                <p class="mt-1 text-red-600 text-sm">{{ $message }}</p>
+            @enderror
+            @if($group->logo_path)
+                <form method="POST" action="{{ route('groups.logo.destroy', $group) }}" class="mt-3">
+                    @csrf
+                    @method('DELETE')
+                    <button type="submit" class="text-sm text-red-600 hover:underline">Remove logo</button>
+                </form>
+            @endif
+        </section>
+
         <section class="mt-8 bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-red-200 dark:border-red-900 p-6">
             <h2 class="text-lg font-semibold text-red-700 dark:text-red-300 mb-2">Delete group</h2>
             <p class="text-sm text-gray-600 dark:text-gray-400 mb-4">Choose what happens to routes created in this group. Routes made public are no longer group-only.</p>

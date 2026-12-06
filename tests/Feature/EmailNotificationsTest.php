@@ -87,7 +87,7 @@ class EmailNotificationsTest extends TestCase
 
         $this->artisan('notifications:send-email-digests')->assertSuccessful();
 
-        Mail::assertNothingQueued();
+        Mail::assertNotQueued(NotificationDigest::class, fn (NotificationDigest $mail) => $mail->user->is($user));
     }
 
     public function test_email_preferences_are_hidden_without_global_gate_and_mail_config(): void
@@ -99,14 +99,14 @@ class EmailNotificationsTest extends TestCase
         $this->actingAs($user)
             ->get(route('profile.edit'))
             ->assertOk()
-            ->assertDontSee('Email summary');
+            ->assertDontSee('Email digest');
 
         $this->configureMail();
 
         $this->actingAs($user)
             ->get(route('profile.edit'))
             ->assertOk()
-            ->assertSee('Email summary');
+            ->assertSee('Email digest');
     }
 
     public function test_instant_email_is_sent_for_enabled_category(): void
@@ -172,11 +172,7 @@ class EmailNotificationsTest extends TestCase
             'email_notifications' => true,
             'email_digest_frequency' => 'daily',
         ]);
-        UserEmailNotificationPreference::create([
-            'user_id' => $user->id,
-            'category' => 'ride_joined',
-            'enabled' => true,
-        ]);
+        $this->assertFalse($user->wantsEmailCategory('ride_joined'));
 
         DB::table('notifications')->insert([
             [
@@ -211,7 +207,7 @@ class EmailNotificationsTest extends TestCase
 
         Mail::fake();
         $this->artisan('notifications:send-email-digests')->assertSuccessful();
-        Mail::assertNothingQueued();
+        Mail::assertNotQueued(NotificationDigest::class, fn (NotificationDigest $mail) => $mail->user->is($user));
     }
 
     private function configureMail(): void

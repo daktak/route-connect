@@ -64,6 +64,7 @@
             <x-text-input id="emergency_contact_phone" name="emergency_contact_phone" type="tel" class="mt-1 block w-full" :value="old('emergency_contact_phone', $user->emergency_contact_phone)" autocomplete="tel" />
             <x-input-error class="mt-2" :messages="$errors->get('emergency_contact_phone')" />
         </div>
+-->
 
         @if($emailNotificationsAvailable ?? false)
             <div>
@@ -77,7 +78,7 @@
             </div>
 
             <div>
-                <x-input-label :value="__('What to receive')" />
+                <x-input-label :value="__('What to receive instantly')" />
                 <input type="hidden" name="email_categories_submitted" value="1">
                 <div class="mt-2 space-y-2">
                     @foreach($emailCategories as $category => $label)
@@ -87,27 +88,20 @@
                         </label>
                     @endforeach
                 </div>
+                <p class="mt-1 text-xs text-gray-500">Selected categories are sent instantly.</p>
                 <x-input-error class="mt-2" :messages="$errors->get('email_categories')" />
             </div>
 
             <div>
-                <x-input-label for="email_digest_frequency" :value="__('Email summary')" />
+                <x-input-label for="email_digest_frequency" :value="__('Email digest')" />
                 <select id="email_digest_frequency" name="email_digest_frequency" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500">
-                    <option value="none" @selected(old('email_digest_frequency', $emailDigestFrequency) === 'none')>Off - send instantly</option>
-                    <option value="daily" @selected(old('email_digest_frequency', $emailDigestFrequency) === 'daily')>Daily summary at 4am</option>
-                    <option value="weekly" @selected(old('email_digest_frequency', $emailDigestFrequency) === 'weekly')>Weekly summary Friday at 4am</option>
+                    <option value="none" @selected(old('email_digest_frequency', $emailDigestFrequency) === 'none')>Off - no digest</option>
+                    <option value="daily" @selected(old('email_digest_frequency', $emailDigestFrequency) === 'daily')>Daily digest - all notifications at 4am</option>
+                    <option value="weekly" @selected(old('email_digest_frequency', $emailDigestFrequency) === 'weekly')>Weekly digest - all notifications Friday at 4am</option>
                 </select>
                 <x-input-error class="mt-2" :messages="$errors->get('email_digest_frequency')" />
             </div>
         @endif
-
-        <div>
-            <x-input-label for="telegram_chat_id" :value="__('Telegram Chat ID')" />
-            <x-text-input id="telegram_chat_id" name="telegram_chat_id" type="text" class="mt-1 block w-full" :value="old('telegram_chat_id', $user->telegram_chat_id)" placeholder="Enter your Telegram chat ID" autocomplete="off" />
-            <p class="mt-1 text-xs text-gray-500">{{ __('Find your chat ID by messaging @userinfobot on Telegram') }}</p>
-            <x-input-error class="mt-2" :messages="$errors->get('telegram_chat_id')" />
-        </div>
-        -->
 
         <div class="flex items-center gap-4">
             <x-primary-button>{{ __('Save') }}</x-primary-button>

@@ -42,14 +42,12 @@ class SendEmailDigests extends Command
             $notificationIds = [];
 
             foreach ($rows as $row) {
-                $category = $emailNotifications->categoryFor($row->type);
-
-                if (! $category || ! $user->wantsEmailCategory($category)) {
-                    continue;
-                }
-
+                $category = $emailNotifications->categoryFor($row->type) ?? 'other';
                 $data = json_decode((string) $row->data, true) ?: [];
-                $groups[$category]['label'] = config("notifications.email_categories.{$category}", $category);
+                $groups[$category]['label'] = config(
+                    "notifications.email_categories.{$category}",
+                    ucfirst(str_replace('_', ' ', $category))
+                );
                 $groups[$category]['items'][] = [
                     'title' => $data['title'] ?? null,
                     'message' => $data['message'] ?? null,

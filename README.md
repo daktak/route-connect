@@ -286,6 +286,8 @@ to the signed-in user (`users.route_filters`, `users.route_view_mode`) through
 - Requires `EMAIL_NOTIFICATIONS_ENABLED=true` and usable mail configuration.
 - Profile email preferences are hidden when either condition is false.
 - Users choose categories and a digest frequency (`none`, `daily`, `weekly`).
+- Category selections control **instant** email only.
+- If a digest is enabled, all unread, un-emailed notifications are included in the digest regardless of instant category selections.
 - Defaults: only **ride invitations** are enabled; digest is off.
 - Instant email and digests can both be enabled.
 - Digests exclude read notifications and notifications already emailed instantly.

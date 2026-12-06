@@ -659,6 +659,76 @@ class RbacTest extends TestCase
             ->assertDontSee($logoUrl, false);
     }
 
+    public function test_group_admin_can_set_and_clear_external_link(): void
+    {
+        $admin = User::factory()->create();
+        $group = $this->makeGroup($admin, 'Link Group');
+
+        $this->actingAs($admin)->put(route('groups.update', $group), [
+            'name' => $group->name,
+            'slug' => $group->slug,
+            'external_url' => 'https://chat.whatsapp.com/invite-code',
+        ])->assertRedirect(route('groups.show', $group));
+
+        $this->assertDatabaseHas('groups', ['id' => $group->id, 'external_url' => 'https://chat.whatsapp.com/invite-code']);
+
+        $this->actingAs($admin)
+            ->get(route('groups.show', $group))
+            ->assertOk()
+            ->assertSee('WhatsApp')
+            ->assertSee('https://chat.whatsapp.com/invite-code', false);
+
+        $this->actingAs($admin)->put(route('groups.update', $group), [
+            'name' => $group->name,
+            'slug' => $group->slug,
+            'external_url' => '',
+        ])->assertRedirect(route('groups.show', $group));
+
+        $this->assertDatabaseHas('groups', ['id' => $group->id, 'external_url' => null]);
+    }
+
+    public function test_group_external_link_rejects_invalid_scheme(): void
+    {
+        $admin = User::factory()->create();
+        $group = $this->makeGroup($admin, 'Invalid Link Group');
+
+        $this->actingAs($admin)->put(route('groups.update', $group), [
+            'name' => $group->name,
+            'slug' => $group->slug,
+            'external_url' => 'javascript:alert(1)',
+        ])->assertSessionHasErrors('external_url');
+
+        $this->assertNull($group->fresh()->external_url);
+    }
+
+    public function test_group_member_cannot_change_external_link(): void
+    {
+        $admin = User::factory()->create();
+        $member = User::factory()->create();
+        $group = $this->makeGroup($admin, 'Link Permissions');
+        $this->addMember($group, $member, 'member');
+
+        $this->actingAs($member)->put(route('groups.update', $group), [
+            'name' => $group->name,
+            'slug' => $group->slug,
+            'external_url' => 'https://discord.gg/invite-code',
+        ])->assertForbidden();
+    }
+
+    public function test_hidden_group_external_link_is_not_visible_to_nonmembers(): void
+    {
+        $admin = User::factory()->create();
+        $outsider = User::factory()->create();
+        $group = $this->makeGroup($admin, 'Hidden Link Group');
+        $group->update([
+            'external_url' => 'https://discord.gg/invite-code',
+            'show_group_name_to_nonmembers' => false,
+        ]);
+
+        $this->assertNull($group->externalUrlFor($outsider));
+        $this->assertSame('https://discord.gg/invite-code', $group->externalUrlFor($admin));
+    }
+
     public function test_groups_disabled_denies_group_permissions(): void
     {
         $admin = User::factory()->create();

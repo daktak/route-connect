@@ -190,6 +190,19 @@ class GroupController extends Controller
             'allow_group_route_creation' => 'nullable|boolean',
             'show_group_name_to_nonmembers' => 'nullable|boolean',
             'join_policy' => 'nullable|in:open,request,invite',
+            'external_url' => ['nullable', 'string', 'max:2048', function ($attribute, $value, $fail) {
+                if (! $value) {
+                    return;
+                }
+
+                $parts = parse_url($value);
+                $scheme = strtolower($parts['scheme'] ?? '');
+                $host = strtolower($parts['host'] ?? '');
+
+                if (! in_array($scheme, ['http', 'https'], true) || $host === '') {
+                    $fail('The group link must be a valid HTTP or HTTPS URL.');
+                }
+            }],
         ]);
 
         $group->update([
@@ -202,6 +215,7 @@ class GroupController extends Controller
             'discord_notifications_mode' => $this->discordNotificationsAvailable($group) ? $request->input('discord_notifications_mode', 'group') : $group->discord_notifications_mode,
             'show_group_name_to_nonmembers' => $request->boolean('show_group_name_to_nonmembers'),
             'join_policy' => $request->input('join_policy', $group->join_policy ?: 'invite'),
+            'external_url' => $request->input('external_url') ?: null,
             'include_in_system_notifications' => $this->systemNotificationsConfigured()
                 ? $request->boolean('include_in_system_notifications')
                 : $group->include_in_system_notifications,

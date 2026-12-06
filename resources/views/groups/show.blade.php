@@ -6,6 +6,11 @@
                 <div>
                     <h1 class="text-3xl font-bold text-gray-900 dark:text-gray-100">{{ $group->name }}</h1>
                     <p class="text-gray-600 dark:text-gray-400 mt-1">{{ $group->description }}</p>
+                    @if($externalUrl = $group->externalUrlFor(auth()->user()))
+                        <a href="{{ $externalUrl }}" target="_blank" rel="noopener noreferrer" class="inline-block mt-2 text-sm text-primary hover:underline">
+                            {{ $group->externalLinkLabel() }}
+                        </a>
+                    @endif
                 </div>
             </div>
             <div class="flex gap-2">

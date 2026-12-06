@@ -19,6 +19,14 @@
                 <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Description</label>
                 <textarea name="description" rows="3" class="w-full px-3 py-2 border border-gray-300 rounded-lg">{{ old('description', $group->description) }}</textarea>
             </div>
+            <div>
+                <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Group link</label>
+                <input type="url" name="external_url" value="{{ old('external_url', $group->external_url) }}" placeholder="https://chat.whatsapp.com/..." class="w-full px-3 py-2 border border-gray-300 rounded-lg">
+                <p class="mt-1 text-xs text-gray-500">WhatsApp, Discord, Matrix, Facebook, or another community link.</p>
+                @error('external_url')
+                    <p class="mt-1 text-red-600 text-sm">{{ $message }}</p>
+                @enderror
+            </div>
             <fieldset class="space-y-2">
                 <legend class="text-sm font-medium text-gray-700 dark:text-gray-300">Permissions</legend>
                 <label class="flex items-center gap-2"><input type="checkbox" name="allow_route_comments" value="1" @checked(old('allow_route_comments', $group->hasPermission('allow_route_comments')))> Route comments</label>

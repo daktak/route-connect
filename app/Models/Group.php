@@ -12,7 +12,7 @@ use Illuminate\Support\Str;
 class Group extends Model
 {
     protected $fillable = [
-        'name', 'slug', 'description', 'created_by', 'matrix_room_id', 'matrix_notifications_mode', 'show_group_name_to_nonmembers', 'discord_webhook_url', 'discord_notifications_mode', 'include_in_system_notifications', 'join_policy', 'logo_path',
+        'name', 'slug', 'description', 'created_by', 'matrix_room_id', 'matrix_notifications_mode', 'show_group_name_to_nonmembers', 'discord_webhook_url', 'discord_notifications_mode', 'include_in_system_notifications', 'join_policy', 'logo_path', 'external_url',
     ];
 
     protected $casts = [
@@ -34,6 +34,24 @@ class Group extends Model
     public function logoInitial(): string
     {
         return Str::upper(Str::substr($this->name, 0, 1));
+    }
+
+    public function externalLinkLabel(): string
+    {
+        $host = strtolower((string) parse_url((string) $this->external_url, PHP_URL_HOST));
+
+        return match (true) {
+            str_contains($host, 'whatsapp') => 'WhatsApp',
+            str_contains($host, 'discord') => 'Discord',
+            str_contains($host, 'matrix') => 'Matrix',
+            str_contains($host, 'facebook') => 'Facebook',
+            default => $host ?: 'Group link',
+        };
+    }
+
+    public function externalUrlFor(?User $user): ?string
+    {
+        return $this->showGroupNameTo($user) ? $this->external_url : null;
     }
 
     public function creator(): BelongsTo

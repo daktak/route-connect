@@ -21,7 +21,7 @@ class InstantNotificationEmail extends Mailable implements ShouldQueue
             $message = $this->notification->toMail($this->user)->toArray();
 
             return $this->subject($message['subject'] ?? config('app.name'))
-                ->view('emails.mail-message', ['message' => $message]);
+                ->view('emails.mail-message', ['mailMessage' => $message]);
         }
 
         $data = $this->notification->toArray($this->user);

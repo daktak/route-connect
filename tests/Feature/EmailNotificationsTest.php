@@ -131,7 +131,9 @@ class EmailNotificationsTest extends TestCase
 
         $owner->notify(new NewComment($route, $comment, $author));
 
-        Mail::assertQueued(InstantNotificationEmail::class);
+        Mail::assertQueued(InstantNotificationEmail::class, function (InstantNotificationEmail $mail) {
+            return str_contains($mail->render(), 'Email me');
+        });
         $this->assertNotNull($owner->notifications()->first()->emailed_at);
     }
 

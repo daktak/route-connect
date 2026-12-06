@@ -1,21 +1,21 @@
 <div>
-    @if(! empty($message['greeting']))
-        <p>{{ $message['greeting'] }}</p>
+    @if(! empty($mailMessage['greeting']))
+        <p>{{ $mailMessage['greeting'] }}</p>
     @endif
 
-    @foreach($message['introLines'] ?? [] as $line)
+    @foreach($mailMessage['introLines'] ?? [] as $line)
         <p>{{ $line }}</p>
     @endforeach
 
-    @if(! empty($message['actionText']) && ! empty($message['actionUrl']))
-        <p><a href="{{ $message['actionUrl'] }}">{{ $message['actionText'] }}</a></p>
+    @if(! empty($mailMessage['actionText']) && ! empty($mailMessage['actionUrl']))
+        <p><a href="{{ $mailMessage['actionUrl'] }}">{{ $mailMessage['actionText'] }}</a></p>
     @endif
 
-    @foreach($message['outroLines'] ?? [] as $line)
+    @foreach($mailMessage['outroLines'] ?? [] as $line)
         <p>{{ $line }}</p>
     @endforeach
 
-    @if(! empty($message['salutation']))
-        <p>{{ $message['salutation'] }}</p>
+    @if(! empty($mailMessage['salutation']))
+        <p>{{ $mailMessage['salutation'] }}</p>
     @endif
 </div>

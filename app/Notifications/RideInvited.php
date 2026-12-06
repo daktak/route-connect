@@ -23,10 +23,20 @@ class RideInvited extends Notification
 
     public function toArray($notifiable): array
     {
+        $routeName = $this->ride->route?->name;
+        $rideName = $this->ride->title ?: ($routeName ?: 'Ride #'.$this->ride->id);
+        $message = $this->ride->title && $routeName
+            ? "You were invited to ride \"{$this->ride->title}\" using route \"{$routeName}\"."
+            : ($routeName
+                ? "You were invited to a ride on route \"{$routeName}\"."
+                : "You were invited to ride \"{$rideName}\".");
+
         return [
-            'title' => 'Ride invitation',
-            'message' => 'You were invited to a ride.',
+            'title' => 'Ride invitation: '.$rideName,
+            'message' => $message,
             'ride_id' => $this->ride->id,
+            'ride_name' => $rideName,
+            'route_name' => $routeName,
             'invitation_id' => $this->invitation->id,
             'url' => route('rides.show', $this->ride),
         ];

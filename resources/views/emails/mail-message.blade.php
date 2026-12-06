@@ -18,4 +18,5 @@
     @if(! empty($mailMessage['salutation']))
         <p>{{ $mailMessage['salutation'] }}</p>
     @endif
+    @include('emails.partials.footer')
 </div>

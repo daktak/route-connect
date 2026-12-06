@@ -5,4 +5,5 @@
     @if(! empty($data['url']))
         <p><a href="{{ $data['url'] }}">View</a></p>
     @endif
+    @include('emails.partials.footer')
 </div>

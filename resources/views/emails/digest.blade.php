@@ -18,4 +18,5 @@
             @endforeach
         </ul>
     @endforeach
+    @include('emails.partials.footer')
 </div>

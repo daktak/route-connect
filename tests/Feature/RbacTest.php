@@ -729,6 +729,24 @@ class RbacTest extends TestCase
         $this->assertSame('https://discord.gg/invite-code', $group->externalUrlFor($admin));
     }
 
+    public function test_ride_store_does_not_reference_an_existing_ride(): void
+    {
+        Queue::fake();
+        Notification::fake();
+
+        $user = User::factory()->create();
+        $route = Route::create(['user_id' => $user->id, 'name' => 'Store Route', 'is_public' => true, 'visibility' => 'public']);
+
+        $this->actingAs($user)->post(route('rides.store'), [
+            'route_ids' => [$route->id],
+            'ride_date' => now()->addDay()->format('Y-m-d\TH:i'),
+            'title' => 'Stored Ride',
+            'visibility' => 'open',
+        ])->assertRedirect();
+
+        $this->assertDatabaseHas('group_rides', ['organizer_id' => $user->id, 'title' => 'Stored Ride']);
+    }
+
     public function test_groups_disabled_denies_group_permissions(): void
     {
         $admin = User::factory()->create();

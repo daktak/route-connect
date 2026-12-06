@@ -27,7 +27,7 @@
 
                 @auth
                     @if(config('groups.enabled', true))
-                        <a href="{{ route('groups.index') }}" class="text-sm font-medium text-gray-700 dark:text-gray-300 hover:text-primary transition-colors">
+                        <a href="{{ route('groups.index') }}" class="px-2 py-2 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-900 rounded">
                             Groups
                         </a>
                     @endif
@@ -171,7 +171,7 @@
                 <a href="{{ route('rides.index') }}" class="px-2 py-2 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:bg-gray-900 rounded">Group Rides</a>
                 @auth
                     @if(config('groups.enabled', true))
-                        <a href="{{ route('groups.index') }}" class="text-sm font-medium text-gray-700 dark:text-gray-300 hover:text-primary transition-colors">
+                        <a href="{{ route('groups.index') }}" class="px-2 py-2 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-900 rounded">
                             Groups
                         </a>
                     @endif

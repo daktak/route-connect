@@ -109,6 +109,25 @@ class EmailNotificationsTest extends TestCase
             ->assertSee('Email digest');
     }
 
+    public function test_unchecking_master_email_switch_preserves_category_preferences(): void
+    {
+        $user = User::factory()->create(['email_notifications' => true]);
+        UserEmailNotificationPreference::create([
+            'user_id' => $user->id,
+            'category' => 'ride_joined',
+            'enabled' => true,
+        ]);
+
+        $this->actingAs($user)->patch(route('profile.update'), [
+            'name' => $user->name,
+            'email' => $user->email,
+            'email_notifications' => 0,
+        ])->assertSessionHasNoErrors();
+
+        $this->assertFalse($user->fresh()->email_notifications);
+        $this->assertTrue($user->emailNotificationPreference('ride_joined'));
+    }
+
     public function test_instant_email_is_sent_for_enabled_category(): void
     {
         $this->configureMail();

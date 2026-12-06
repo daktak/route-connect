@@ -67,39 +67,41 @@
 -->
 
         @if($emailNotificationsAvailable ?? false)
-            <div>
-                <x-input-label for="email_notifications" :value="__('Email Notifications')" />
-                <input type="hidden" name="email_notifications" value="0">
-                <div class="mt-1 flex items-center gap-2">
-                    <input type="checkbox" name="email_notifications" id="email_notifications" value="1" class="rounded border-gray-300 text-primary focus:ring-primary" @checked(old('email_notifications', $user->email_notifications))>
-                    <label for="email_notifications" class="text-sm text-gray-700 dark:text-gray-300">{{ __('Receive email notifications') }}</label>
+            <div x-data="{ emailEnabled: {{ old('email_notifications', $user->email_notifications) ? 'true' : 'false' }} }" class="space-y-6">
+                <div>
+                    <x-input-label for="email_notifications" :value="__('Email Notifications')" />
+                    <input type="hidden" name="email_notifications" value="0">
+                    <div class="mt-1 flex items-center gap-2">
+                        <input type="checkbox" name="email_notifications" id="email_notifications" value="1" x-model="emailEnabled" class="rounded border-gray-300 text-primary focus:ring-primary">
+                        <label for="email_notifications" class="text-sm text-gray-700 dark:text-gray-300">{{ __('Receive email notifications') }}</label>
+                    </div>
+                    <x-input-error class="mt-2" :messages="$errors->get('email_notifications')" />
                 </div>
-                <x-input-error class="mt-2" :messages="$errors->get('email_notifications')" />
-            </div>
 
-            <div>
-                <x-input-label :value="__('What to receive instantly')" />
-                <input type="hidden" name="email_categories_submitted" value="1">
-                <div class="mt-2 space-y-2">
-                    @foreach($emailCategories as $category => $label)
-                        <label class="flex items-center gap-2 text-sm text-gray-700 dark:text-gray-300">
-                            <input type="checkbox" name="email_categories[]" value="{{ $category }}" class="rounded border-gray-300 text-primary focus:ring-primary" @checked(in_array($category, old('email_categories', $emailPreferences->filter()->keys()->all()), true))>
-                            {{ $label }}
-                        </label>
-                    @endforeach
+                <div x-show="emailEnabled" x-cloak>
+                    <x-input-label :value="__('What to receive instantly')" />
+                    <input type="hidden" name="email_categories_submitted" value="1" :disabled="!emailEnabled">
+                    <div class="mt-2 space-y-2">
+                        @foreach($emailCategories as $category => $label)
+                            <label class="flex items-center gap-2 text-sm text-gray-700 dark:text-gray-300">
+                                <input type="checkbox" name="email_categories[]" value="{{ $category }}" class="rounded border-gray-300 text-primary focus:ring-primary" :disabled="!emailEnabled" @checked(in_array($category, old('email_categories', $emailPreferences->filter()->keys()->all()), true))>
+                                {{ $label }}
+                            </label>
+                        @endforeach
+                    </div>
+                    <p class="mt-1 text-xs text-gray-500">Selected categories are sent instantly.</p>
+                    <x-input-error class="mt-2" :messages="$errors->get('email_categories')" />
                 </div>
-                <p class="mt-1 text-xs text-gray-500">Selected categories are sent instantly.</p>
-                <x-input-error class="mt-2" :messages="$errors->get('email_categories')" />
-            </div>
 
-            <div>
-                <x-input-label for="email_digest_frequency" :value="__('Email digest')" />
-                <select id="email_digest_frequency" name="email_digest_frequency" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500">
-                    <option value="none" @selected(old('email_digest_frequency', $emailDigestFrequency) === 'none')>Off - no digest</option>
-                    <option value="daily" @selected(old('email_digest_frequency', $emailDigestFrequency) === 'daily')>Daily digest - all notifications at 4am</option>
-                    <option value="weekly" @selected(old('email_digest_frequency', $emailDigestFrequency) === 'weekly')>Weekly digest - all notifications Friday at 4am</option>
-                </select>
-                <x-input-error class="mt-2" :messages="$errors->get('email_digest_frequency')" />
+                <div x-show="emailEnabled" x-cloak>
+                    <x-input-label for="email_digest_frequency" :value="__('Email digest')" />
+                    <select id="email_digest_frequency" name="email_digest_frequency" :disabled="!emailEnabled" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500">
+                        <option value="none" @selected(old('email_digest_frequency', $emailDigestFrequency) === 'none')>Off - no digest</option>
+                        <option value="daily" @selected(old('email_digest_frequency', $emailDigestFrequency) === 'daily')>Daily digest - all notifications at 4am</option>
+                        <option value="weekly" @selected(old('email_digest_frequency', $emailDigestFrequency) === 'weekly')>Weekly digest - all notifications Friday at 4am</option>
+                    </select>
+                    <x-input-error class="mt-2" :messages="$errors->get('email_digest_frequency')" />
+                </div>
             </div>
         @endif
 

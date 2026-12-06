@@ -178,7 +178,7 @@ class RideController extends Controller
             abort_unless($group->isMember(Auth::user()) || $group->isAdmin(Auth::user()) || Auth::user()->isAdmin(), 403, 'Not a group member.');
         }
 
-        if ($visibility === 'invite_only' && ! $group && $ride->visibility !== 'invite_only') {
+        if ($visibility === 'invite_only' && ! $group) {
             $isMemberOfAnyGroup = Auth::user()->groups()->exists();
             abort_unless($isMemberOfAnyGroup || config('rides.allow_nonmember_invite_only', false) || Auth::user()->isAdmin(), 403, 'Invite-only rides are not allowed.');
         }

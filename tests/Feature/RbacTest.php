@@ -465,7 +465,8 @@ class RbacTest extends TestCase
 
         $this->actingAs($invited)
             ->get(route('group-invitations.accept.show', ['invitation' => $invitation, 'token' => $invitation->token]))
-            ->assertOk();
+            ->assertOk()
+            ->assertSee(route('group-invitations.accept', ['invitation' => $invitation, 'token' => $invitation->token]), false);
 
         $this->actingAs($invited)
             ->post(route('group-invitations.accept', ['invitation' => $invitation, 'token' => $invitation->token]))
@@ -518,7 +519,8 @@ class RbacTest extends TestCase
 
         $this->actingAs($invited)
             ->get(route('ride-invitations.accept.show', ['invitation' => $invitation, 'token' => $invitation->token]))
-            ->assertOk();
+            ->assertOk()
+            ->assertSee(route('ride-invitations.accept', ['invitation' => $invitation, 'token' => $invitation->token]), false);
 
         $this->actingAs($invited)
             ->post(route('ride-invitations.accept', ['invitation' => $invitation, 'token' => $invitation->token]))

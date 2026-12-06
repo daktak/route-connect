@@ -14,11 +14,11 @@
                 .
             </p>
             <div class="flex items-center gap-3">
-                <form method="POST" action="{{ route('ride-invitations.accept', $invitation) }}">
+                <form method="POST" action="{{ route('ride-invitations.accept', ['invitation' => $invitation, 'token' => $invitation->token]) }}">
                     @csrf
                     <button type="submit" class="px-4 py-2 bg-primary text-white rounded-lg font-medium hover:bg-primary-hover">Accept invitation</button>
                 </form>
-                <form method="POST" action="{{ route('ride-invitations.decline', $invitation) }}">
+                <form method="POST" action="{{ route('ride-invitations.decline', ['invitation' => $invitation, 'token' => $invitation->token]) }}">
                     @csrf
                     <button type="submit" class="px-4 py-2 border border-gray-300 rounded-lg">Decline</button>
                 </form>

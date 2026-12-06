@@ -180,6 +180,7 @@ Ride Created (v1) → Users Join (stored with v1)
 - `GROUPS_ENABLED`, `ANYONE_CAN_CREATE_GROUPS`, `ALLOW_NONMEMBER_INVITE_ONLY_RIDES`
 - `matrix_notifications_mode` `group` / `group_and_open`
 - `discord_notifications_mode` `group` / `group_and_open`; `GROUP_DISCORD_NOTIFICATIONS_ENABLED`
+- `include_in_system_notifications`; `GROUP_SYSTEM_NOTIFICATIONS_ENABLED`
 - Group page access is member/admin only; pending invitations are admin-only, with a separate My invitations page for invitees
 
 ### 5. Card Map Thumbnails in Hidden Containers
@@ -271,7 +272,7 @@ Ride Created (v1) → Users Join (stored with v1)
 | GroupJoinRequested | User requests to join group | Notify group admins in-app |
 | GroupJoinRequestApproved / Declined | Admin reviews request | Notify requester in-app |
 
-Global Discord/Matrix broadcasts are sent only for open/public events. In-app targeted notifications remain. Groups can configure `matrix_room_id` + `matrix_notifications_mode=group|group_and_open` and/or `discord_webhook_url` + `discord_notifications_mode=group|group_and_open`. `group_notification_settings` toggles individual events; `open_rides` applies only when a channel mode is `group_and_open`. `GROUP_DISCORD_NOTIFICATIONS_ENABLED` gates group Discord settings.
+Global Discord/Matrix broadcasts are sent only for open/public events. In-app targeted notifications remain. Groups can configure `matrix_room_id` + `matrix_notifications_mode=group|group_and_open` and/or `discord_webhook_url` + `discord_notifications_mode=group|group_and_open`. `group_notification_settings` toggles individual events; `open_rides` applies only when a channel mode is `group_and_open`. `GROUP_DISCORD_NOTIFICATIONS_ENABLED` gates group Discord settings; `GROUP_SYSTEM_NOTIFICATIONS_ENABLED` gates forwarding group events to site-wide channels.
 
 Notifications are delivered in-app and processed through the database queue (`QUEUE_CONNECTION=database`). Optional email uses `EmailNotificationService` (global gate + mail configuration + per-user category preferences) with instant delivery and daily/weekly digests (`notifications:send-email-digests`). GPX parsing is performed synchronously by the `GpxParser` service.
 

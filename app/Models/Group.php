@@ -116,6 +116,7 @@ class Group extends Model
     public function forwardsToSystemNotifications(): bool
     {
         return config('groups.enabled', true)
+            && config('groups.system_notifications', false)
             && (bool) $this->include_in_system_notifications;
     }
 

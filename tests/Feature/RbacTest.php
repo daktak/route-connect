@@ -386,6 +386,7 @@ class RbacTest extends TestCase
             'groups.enabled' => true,
             'groups.discord_notifications' => true,
             'groups.matrix_notifications' => true,
+            'groups.system_notifications' => true,
             'services.discord.webhook_url' => 'https://discord.com/api/webhooks/system/token',
             'services.matrix.homeserver_url' => 'https://matrix.example.com',
             'services.matrix.username' => '@bot:example.com',
@@ -408,6 +409,7 @@ class RbacTest extends TestCase
         $group = $this->makeGroup($admin, 'System Only');
 
         config([
+            'groups.system_notifications' => true,
             'services.discord.webhook_url' => 'https://discord.com/api/webhooks/system/token',
             'services.matrix.room_ids' => [],
         ]);
@@ -416,6 +418,13 @@ class RbacTest extends TestCase
             ->get(route('groups.edit', $group))
             ->assertOk()
             ->assertSee('Also send group notifications to site-wide Discord/Matrix');
+
+        config(['groups.system_notifications' => false]);
+
+        $this->actingAs($admin)
+            ->get(route('groups.edit', $group))
+            ->assertOk()
+            ->assertDontSee('Also send group notifications to site-wide Discord/Matrix');
     }
 
     public function test_open_group_policy_allows_immediate_join(): void

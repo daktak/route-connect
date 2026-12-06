@@ -385,6 +385,10 @@ class GroupController extends Controller
 
     private function systemNotificationsConfigured(): bool
     {
+        if (! config('groups.system_notifications', false)) {
+            return false;
+        }
+
         $discordConfigured = trim((string) config('services.discord.webhook_url')) !== '';
         $matrixConfigured = $this->matrixConnectionConfigured()
             && (array) config('services.matrix.room_ids', []) !== [];

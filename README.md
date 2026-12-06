@@ -279,6 +279,7 @@ to the signed-in user (`users.route_filters`, `users.route_view_mode`) through
 - `show_group_name_to_nonmembers` controls whether the group name appears in the All groups list.
 - Groups can configure `matrix_room_id` and `matrix_notifications_mode` (`group` / `group_and_open`). Group Matrix posting requires `MATRIX_HOMESERVER_URL`, `MATRIX_USERNAME`, and `MATRIX_PASSWORD`.
 - Groups can configure `discord_webhook_url` and `discord_notifications_mode` when `GROUP_DISCORD_NOTIFICATIONS_ENABLED=true`. The webhook is encrypted at rest and visible only to group admins.
+- When `GROUP_SYSTEM_NOTIFICATIONS_ENABLED=true` and site-wide Discord/Matrix is configured, group admins can forward eligible group notifications to the site-wide channels.
 - Group notification toggles cover ride creation, ride joins, ride changes, ride cancellation, reminders, route comments, and ride comments. When a channel is `group_and_open`, an additional **Open rides** toggle controls whether open ride events are also sent to the group channel.
 - Notification toggles are shared across configured group channels: one enabled event sends to every configured group Discord/Matrix channel.
 
@@ -333,6 +334,7 @@ controller — **not** database columns.
 | `ANYONE_CAN_CREATE_GROUPS` | Allow authenticated users to create groups; when false only site admins can and must assign first group admin | `true` |
 | `GROUP_MATRIX_NOTIFICATIONS_ENABLED` | Show/use per-group Matrix room and notification settings when Matrix is configured | `true` |
 | `GROUP_DISCORD_NOTIFICATIONS_ENABLED` | Show/use per-group Discord webhook and notification settings | `false` |
+| `GROUP_SYSTEM_NOTIFICATIONS_ENABLED` | Allow groups to forward notifications to site-wide Discord/Matrix | `false` |
 | `ALLOW_NONMEMBER_INVITE_ONLY_RIDES` | Allow non-members to create ungrouped invite-only rides | `false` |
 | `DB_CONNECTION` | Database driver | `pgsql` |
 | `DB_HOST` | Database host | `127.0.0.1` |

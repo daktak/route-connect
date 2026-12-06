@@ -4,12 +4,15 @@ namespace App\Notifications;
 
 use App\Models\Group;
 use App\Models\GroupJoinRequest;
+use App\Notifications\Concerns\HasEmailNotification;
 use Illuminate\Bus\Queueable;
 use Illuminate\Notifications\Notification;
 
 class GroupJoinRequestDeclined extends Notification
 {
-    use Queueable;
+    public const EMAIL_CATEGORY = 'group_join_request_updates';
+
+    use HasEmailNotification, Queueable;
 
     public function __construct(public Group $group, public GroupJoinRequest $joinRequest) {}
 

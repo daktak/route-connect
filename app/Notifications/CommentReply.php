@@ -5,13 +5,16 @@ namespace App\Notifications;
 use App\Models\Route;
 use App\Models\RouteComment;
 use App\Models\User;
+use App\Notifications\Concerns\HasEmailNotification;
 use Illuminate\Bus\Queueable;
 use Illuminate\Notifications\Notification;
 use Illuminate\Support\Str;
 
 class CommentReply extends Notification
 {
-    use Queueable;
+    public const EMAIL_CATEGORY = 'route_comments';
+
+    use HasEmailNotification, Queueable;
 
     public function __construct(public Route $route, public RouteComment $comment, public User $author) {}
 

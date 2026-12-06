@@ -4,12 +4,15 @@ namespace App\Notifications;
 
 use App\Models\GroupRide;
 use App\Models\User;
+use App\Notifications\Concerns\HasEmailNotification;
 use Illuminate\Bus\Queueable;
 use Illuminate\Notifications\Notification;
 
 class RideJoined extends Notification
 {
-    use Queueable;
+    public const EMAIL_CATEGORY = 'ride_joined';
+
+    use HasEmailNotification, Queueable;
 
     public function __construct(public GroupRide $ride, public User $attendee) {}
 

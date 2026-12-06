@@ -15,6 +15,32 @@ return [
 
     'retention_days' => max(1, (int) env('NOTIFICATION_RETENTION_DAYS', 90)),
 
+    'email_enabled' => (bool) env('EMAIL_NOTIFICATIONS_ENABLED', false),
+
+    'email_categories' => [
+        'route_comments' => 'Comments on my routes',
+        'ride_comments' => 'Comments on my rides',
+        'ride_joined' => 'People joining my rides',
+        'ride_changed' => 'Ride changes',
+        'ride_cancelled' => 'Ride cancellations',
+        'ride_reminders' => 'Ride reminders',
+        'group_invitations' => 'Group invitations',
+        'ride_invitations' => 'Ride invitations',
+        'group_join_requests' => 'Group join requests',
+        'group_join_request_updates' => 'Updates to my join requests',
+    ],
+
+    'email_defaults' => [
+        'ride_invitations' => true,
+    ],
+
+    'email_digest' => [
+        'daily_hour' => (int) env('EMAIL_DIGEST_DAILY_HOUR', 4),
+        'weekly_day' => env('EMAIL_DIGEST_WEEKLY_DAY', 'friday'),
+        'weekly_hour' => (int) env('EMAIL_DIGEST_WEEKLY_HOUR', 4),
+        'timezone' => env('EMAIL_DIGEST_TIMEZONE') ?: env('APP_DEFAULT_TIMEZONE', 'UTC'),
+    ],
+
     'global' => [
         'ride_created' => (bool) env('NOTIFY_OPEN_RIDE_CREATED', true),
         'ride_joined' => (bool) env('NOTIFY_OPEN_RIDE_JOINED', true),

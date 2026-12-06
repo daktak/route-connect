@@ -3,12 +3,15 @@
 namespace App\Notifications;
 
 use App\Models\GroupRide;
+use App\Notifications\Concerns\HasEmailNotification;
 use Illuminate\Bus\Queueable;
 use Illuminate\Notifications\Notification;
 
 class RideChanged extends Notification
 {
-    use Queueable;
+    public const EMAIL_CATEGORY = 'ride_changed';
+
+    use HasEmailNotification, Queueable;
 
     public function __construct(public GroupRide $ride, public string $message) {}
 

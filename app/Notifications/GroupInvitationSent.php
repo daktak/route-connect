@@ -3,12 +3,15 @@
 namespace App\Notifications;
 
 use App\Models\GroupInvitation;
+use App\Notifications\Concerns\HasEmailNotification;
 use Illuminate\Bus\Queueable;
 use Illuminate\Notifications\Notification;
 
 class GroupInvitationSent extends Notification
 {
-    use Queueable;
+    public const EMAIL_CATEGORY = 'group_invitations';
+
+    use HasEmailNotification, Queueable;
 
     public function __construct(public GroupInvitation $invitation) {}
 

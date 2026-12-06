@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\ProfileUpdateRequest;
+use App\Services\EmailNotificationService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -27,9 +28,23 @@ class ProfileController extends Controller
                 ->values()
             : collect();
 
+        $emailNotificationsAvailable = app(EmailNotificationService::class)->available();
+        $emailCategories = config('notifications.email_categories');
+        $storedEmailPreferences = $user->emailNotificationPreferences()->pluck('enabled', 'category');
+        $emailPreferences = collect(array_keys(config('notifications.email_categories')))
+            ->mapWithKeys(fn ($category) => [
+                $category => $storedEmailPreferences->has($category)
+                    ? (bool) $storedEmailPreferences->get($category)
+                    : (bool) config("notifications.email_defaults.{$category}", false),
+            ]);
+
         return view('profile.edit', [
             'user' => $user,
             'groupMemberships' => $groupMemberships,
+            'emailNotificationsAvailable' => $emailNotificationsAvailable,
+            'emailCategories' => $emailCategories,
+            'emailPreferences' => $emailPreferences,
+            'emailDigestFrequency' => $user->emailDigestFrequency(),
         ]);
     }
 
@@ -45,6 +60,17 @@ class ProfileController extends Controller
         }
 
         $request->user()->save();
+
+        if (app(EmailNotificationService::class)->available() && $request->boolean('email_categories_submitted')) {
+            $selected = $request->input('email_categories', []);
+
+            foreach (array_keys(config('notifications.email_categories')) as $category) {
+                $request->user()->emailNotificationPreferences()->updateOrCreate(
+                    ['category' => $category],
+                    ['enabled' => in_array($category, $selected, true)]
+                );
+            }
+        }
 
         return Redirect::route('profile.edit')->with('status', 'profile-updated');
     }

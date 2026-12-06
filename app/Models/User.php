@@ -14,7 +14,7 @@ use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Facades\DB;
 
-#[Fillable(['name', 'email', 'password', 'phone', 'emergency_contact_name', 'emergency_contact_phone', 'email_notifications', 'telegram_chat_id', 'route_filters', 'route_view_mode', 'theme'])]
+#[Fillable(['name', 'email', 'password', 'phone', 'emergency_contact_name', 'emergency_contact_phone', 'email_notifications', 'telegram_chat_id', 'route_filters', 'route_view_mode', 'theme', 'email_digest_frequency'])]
 #[Hidden(['password', 'remember_token'])]
 class User extends Authenticatable
 {
@@ -28,6 +28,7 @@ class User extends Authenticatable
             'password' => 'hashed',
             'email_notifications' => 'boolean',
             'route_filters' => 'array',
+            'email_digest_last_sent_at' => 'datetime',
         ];
     }
 
@@ -43,6 +44,30 @@ class User extends Authenticatable
     public function isAppAdmin(): bool
     {
         return $this->isAdmin();
+    }
+
+    public function emailNotificationPreferences(): HasMany
+    {
+        return $this->hasMany(UserEmailNotificationPreference::class);
+    }
+
+    public function emailNotificationPreference(string $category): bool
+    {
+        $preference = $this->emailNotificationPreferences()->where('category', $category)->first();
+
+        return $preference?->enabled ?? (bool) config("notifications.email_defaults.{$category}", false);
+    }
+
+    public function wantsEmailCategory(string $category): bool
+    {
+        return (bool) $this->email_notifications && $this->emailNotificationPreference($category);
+    }
+
+    public function emailDigestFrequency(): string
+    {
+        return in_array($this->email_digest_frequency, ['none', 'daily', 'weekly'], true)
+            ? $this->email_digest_frequency
+            : 'none';
     }
 
     public function roles(): BelongsToMany

@@ -103,6 +103,17 @@ Cycling Routes Web Application - A Laravel 13 application for submitting, discov
 - id, group_id, event, enabled, timestamps; unique(group_id,event)
 - events: ride_created, ride_joined, ride_changed, ride_cancelled, ride_reminder, route_comments, ride_comments, open_rides
 
+**user_email_notification_preferences** - Per-user email categories
+- id, user_id, category, enabled, timestamps; unique(user_id,category)
+
+**email_digest_logs** - Sent digest periods
+- id, user_id, period_start, period_end, notification_count, sent_at, timestamps; unique(user_id,period_start,period_end)
+
+Email-related columns:
+- `users.email_digest_frequency`: none/daily/weekly
+- `users.email_digest_last_sent_at`
+- `notifications.emailed_at`: set after instant email delivery; digest excludes it
+
 **roles** / **permissions** / **role_permissions** / **user_roles** / **group_permissions** - RBAC
 - app roles `app_admin`, `user`; group roles `member`, `admin`
 - group permissions `allow_route_comments`, `allow_ride_comments`, `allow_route_ratings`, `allow_group_ride_creation`, `allow_group_route_creation`
@@ -262,7 +273,7 @@ Ride Created (v1) → Users Join (stored with v1)
 
 Global Discord/Matrix broadcasts are sent only for open/public events. In-app targeted notifications remain. Groups can configure `matrix_room_id` + `matrix_notifications_mode=group|group_and_open` and/or `discord_webhook_url` + `discord_notifications_mode=group|group_and_open`. `group_notification_settings` toggles individual events; `open_rides` applies only when a channel mode is `group_and_open`. `GROUP_DISCORD_NOTIFICATIONS_ENABLED` gates group Discord settings.
 
-Notifications are delivered in-app and processed through the database queue (`QUEUE_CONNECTION=database`). GPX parsing is performed synchronously by the `GpxParser` service.
+Notifications are delivered in-app and processed through the database queue (`QUEUE_CONNECTION=database`). Optional email uses `EmailNotificationService` (global gate + mail configuration + per-user category preferences) with instant delivery and daily/weekly digests (`notifications:send-email-digests`). GPX parsing is performed synchronously by the `GpxParser` service.
 
 Past `planned`/`confirmed` group rides are auto-marked `completed` by the scheduled `rides:mark-past-completed` command (`routes/console.php`, hourly); cancelled rides are left untouched.
 

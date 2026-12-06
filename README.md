@@ -18,10 +18,10 @@ A Laravel web application for cyclists to share routes, discover rides, and coor
 - **Group Ride Discovery** - Group Rides is the default landing page; filter by status (upcoming/past/all) and date range, defaulting to upcoming rides.
 - **Meeting Point Picker** - Click the map to set a ride meeting point, with reverse-geocoded place names.
 - **Weather & Air Quality** - Open-Meteo forecasts for upcoming rides.
-- **Notifications** - In-app ride changes, cancellations, joins, reminders, route and ride comments, replies, group invitations, and ride invitations (database channel). Global Discord/Matrix broadcasts are for open/public events. Groups can configure Matrix rooms and/or Discord webhooks with `group` or `group_and_open` modes and per-event toggles.
+- **Notifications** - In-app ride changes, cancellations, joins, reminders, route and ride comments, replies, group invitations, and ride invitations (database channel). Optional instant email and daily/weekly email digests when `EMAIL_NOTIFICATIONS_ENABLED=true` and mail is configured. Global Discord/Matrix broadcasts are for open/public events. Groups can configure Matrix rooms and/or Discord webhooks with `group` or `group_and_open` modes and per-event toggles.
 - **Admin User Management** - Users listed in `ADMIN_EMAILS` can view, edit, and delete other users.
 
-> **Notifications:** the profile form stores `email_notifications` and `telegram_chat_id` preferences, but only the in-app `database` channel is delivered today. Email/Telegram delivery is not yet implemented.
+ > **Notifications:** in-app notifications are always stored. Email is delivered only when enabled globally and configured in `.env`; users control categories and digest frequency on their profile. Telegram delivery is not implemented.
 
 ## Tech Stack
 
@@ -282,6 +282,17 @@ to the signed-in user (`users.route_filters`, `users.route_view_mode`) through
 - Group notification toggles cover ride creation, ride joins, ride changes, ride cancellation, reminders, route comments, and ride comments. When a channel is `group_and_open`, an additional **Open rides** toggle controls whether open ride events are also sent to the group channel.
 - Notification toggles are shared across configured group channels: one enabled event sends to every configured group Discord/Matrix channel.
 
+### Email Notifications
+- Requires `EMAIL_NOTIFICATIONS_ENABLED=true` and usable mail configuration.
+- Profile email preferences are hidden when either condition is false.
+- Users choose categories and a digest frequency (`none`, `daily`, `weekly`).
+- Defaults: only **ride invitations** are enabled; digest is off.
+- Instant email and digests can both be enabled.
+- Digests exclude read notifications and notifications already emailed instantly.
+- Daily digest: 04:00. Weekly digest: Friday 04:00. Configure with `EMAIL_DIGEST_*`.
+- `notifications:send-email-digests` runs hourly and sends at most one digest per period.
+- Telegram delivery is not implemented.
+
 ### Group Ride Versioning & Voting
 When the organizer changes **route** or **date**:
 1. `group_rides.version` increments
@@ -339,6 +350,9 @@ controller — **not** database columns.
 | `NOTIFY_OPEN_RIDE_CREATED` / `NOTIFY_OPEN_RIDE_JOINED` / `NOTIFY_OPEN_RIDE_LEFT` | Site-wide open ride notifications | `true` |
 | `NOTIFY_OPEN_RIDE_CHANGED` / `NOTIFY_OPEN_RIDE_CANCELLED` / `NOTIFY_OPEN_RIDE_REMINDER` | Site-wide open ride notifications | `true` |
 | `NOTIFY_OPEN_ROUTE_COMMENTS` / `NOTIFY_OPEN_RIDE_COMMENTS` | Site-wide open route/ride comment notifications; legacy `NOTIFY_OPEN_COMMENTS` remains a route-comment fallback | `true` |
+| `EMAIL_NOTIFICATIONS_ENABLED` | Enable email preference UI and delivery when mail is configured | `false` |
+| `EMAIL_DIGEST_DAILY_HOUR` / `EMAIL_DIGEST_WEEKLY_DAY` / `EMAIL_DIGEST_WEEKLY_HOUR` | Digest schedule; default daily 04:00 and Friday 04:00 | `4` / `friday` / `4` |
+| `EMAIL_DIGEST_TIMEZONE` | Timezone for digest scheduling | `APP_DEFAULT_TIMEZONE` |
 
 ## License
 

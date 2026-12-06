@@ -5,13 +5,16 @@ namespace App\Notifications;
 use App\Models\GroupRide;
 use App\Models\RideComment;
 use App\Models\User;
+use App\Notifications\Concerns\HasEmailNotification;
 use Illuminate\Bus\Queueable;
 use Illuminate\Notifications\Notification;
 use Illuminate\Support\Str;
 
 class RideCommentReply extends Notification
 {
-    use Queueable;
+    public const EMAIL_CATEGORY = 'ride_comments';
+
+    use HasEmailNotification, Queueable;
 
     public function __construct(public GroupRide $ride, public RideComment $comment, public User $author) {}
 

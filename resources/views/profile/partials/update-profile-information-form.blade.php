@@ -93,13 +93,20 @@
                     <x-input-error class="mt-2" :messages="$errors->get('email_categories')" />
                 </div>
 
+                @php
+                    $dailyDigestTime = \Carbon\Carbon::createFromTime((int) config('notifications.email_digest.daily_hour', 4))->format('g:i A');
+                    $weeklyDigestDay = ucfirst((string) config('notifications.email_digest.weekly_day', 'friday'));
+                    $weeklyDigestTime = \Carbon\Carbon::createFromTime((int) config('notifications.email_digest.weekly_hour', 4))->format('g:i A');
+                    $digestTimezone = config('notifications.email_digest.timezone', config('app.timezone'));
+                @endphp
                 <div x-show="emailEnabled" x-cloak>
                     <x-input-label for="email_digest_frequency" :value="__('Email digest')" />
                     <select id="email_digest_frequency" name="email_digest_frequency" :disabled="!emailEnabled" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500">
                         <option value="none" @selected(old('email_digest_frequency', $emailDigestFrequency) === 'none')>Off - no digest</option>
-                        <option value="daily" @selected(old('email_digest_frequency', $emailDigestFrequency) === 'daily')>Daily digest - all notifications at 4am</option>
-                        <option value="weekly" @selected(old('email_digest_frequency', $emailDigestFrequency) === 'weekly')>Weekly digest - all notifications Friday at 4am</option>
+                        <option value="daily" @selected(old('email_digest_frequency', $emailDigestFrequency) === 'daily')>Daily digest - all notifications at {{ $dailyDigestTime }}</option>
+                        <option value="weekly" @selected(old('email_digest_frequency', $emailDigestFrequency) === 'weekly')>Weekly digest - all notifications {{ $weeklyDigestDay }} at {{ $weeklyDigestTime }}</option>
                     </select>
+                    <p class="mt-1 text-xs text-gray-500">Digest times use {{ $digestTimezone }}.</p>
                     <x-input-error class="mt-2" :messages="$errors->get('email_digest_frequency')" />
                 </div>
             </div>

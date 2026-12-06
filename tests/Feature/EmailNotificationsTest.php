@@ -128,6 +128,27 @@ class EmailNotificationsTest extends TestCase
         $this->assertTrue($user->emailNotificationPreference('ride_joined'));
     }
 
+    public function test_digest_labels_use_configured_schedule(): void
+    {
+        $this->configureMail();
+        config([
+            'notifications.email_digest.daily_hour' => 6,
+            'notifications.email_digest.weekly_day' => 'monday',
+            'notifications.email_digest.weekly_hour' => 7,
+            'notifications.email_digest.timezone' => 'UTC',
+        ]);
+
+        $user = User::factory()->create();
+
+        $this->actingAs($user)
+            ->get(route('profile.edit'))
+            ->assertOk()
+            ->assertSee('6:00 AM')
+            ->assertSee('Monday')
+            ->assertSee('7:00 AM')
+            ->assertSee('Digest times use UTC');
+    }
+
     public function test_instant_email_is_sent_for_enabled_category(): void
     {
         $this->configureMail();

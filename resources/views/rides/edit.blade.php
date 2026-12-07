@@ -231,6 +231,24 @@
                                         <p class="mt-1 text-red-600 text-sm">{{ $message }}</p>
                                     @enderror
                                 </div>
+
+                                <div class="border-t border-gray-100 dark:border-gray-800 pt-4">
+                                    <h4 class="text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Pending invitations</h4>
+                                    <ul class="space-y-2">
+                                        @forelse($pendingRideInvitations as $invitation)
+                                            <li class="flex items-center justify-between gap-3 text-sm">
+                                                <span>{{ $invitation->user?->name ?? $invitation->email }}</span>
+                                                <form method="POST" action="{{ route('rides.invitations.destroy', [$ride, $invitation]) }}">
+                                                    @csrf
+                                                    @method('DELETE')
+                                                    <button type="submit" class="text-red-600 hover:underline">Cancel</button>
+                                                </form>
+                                            </li>
+                                        @empty
+                                            <li class="text-gray-500">No pending invitations.</li>
+                                        @endforelse
+                                    </ul>
+                                </div>
                             @endcan
                         </div>
                     </div>

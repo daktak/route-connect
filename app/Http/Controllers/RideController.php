@@ -355,8 +355,9 @@ class RideController extends Controller
 
         $users = User::whereKeyNot(Auth::id())->orderBy('name')->get(['id', 'name', 'email']);
         $invitedUserIds = $ride->invitations()->pluck('user_id')->map(fn ($id) => (int) $id)->values()->all();
+        $pendingRideInvitations = $ride->invitations()->with('user')->get()->filter(fn ($invitation) => $invitation->isPending())->values();
 
-        return view('rides.edit', compact('ride', 'routes', 'selectedRouteIds', 'groups', 'users', 'invitedUserIds'));
+        return view('rides.edit', compact('ride', 'routes', 'selectedRouteIds', 'groups', 'users', 'invitedUserIds', 'pendingRideInvitations'));
     }
 
     public function update(Request $request, GroupRide $ride)

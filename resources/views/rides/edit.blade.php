@@ -284,4 +284,5 @@
             @method('DELETE')
         </form>
     </div>
+    <x-email-invite-error />
 </x-app-layout>

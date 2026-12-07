@@ -31,6 +31,9 @@
                 @csrf
                 <label class="block text-sm font-medium text-gray-700 dark:text-gray-300">Invite by email</label>
                 <input type="email" name="email" required placeholder="name@example.com" class="w-full px-3 py-2 border border-gray-300 rounded-lg">
+                @error('email')
+                    <p class="text-red-600 text-sm">{{ $message }}</p>
+                @enderror
                 <button type="submit" class="px-4 py-2 border border-gray-300 rounded-lg">Send email invite</button>
             </form>
         </section>
@@ -78,4 +81,5 @@
             </ul>
         </section>
     </div>
+    <x-email-invite-error />
 </x-app-layout>

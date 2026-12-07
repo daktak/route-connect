@@ -463,4 +463,5 @@
             </aside>
         </div>
     </div>
+    <x-email-invite-error />
 </x-app-layout>

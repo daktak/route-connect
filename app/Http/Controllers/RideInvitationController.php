@@ -27,9 +27,13 @@ class RideInvitationController extends Controller
         abort_if($request->filled('user_id') && $request->filled('email'), 422, 'Choose a user or an email.');
 
         $email = $request->filled('email') ? strtolower(trim((string) $request->input('email'))) : null;
-        $user = $request->filled('user_id')
-            ? User::find($request->integer('user_id'))
-            : ($email ? User::whereRaw('lower(email) = ?', [$email])->first() : null);
+        $user = $request->filled('user_id') ? User::find($request->integer('user_id')) : null;
+
+        if ($email && ! $user && User::whereRaw('lower(email) = ?', [$email])->exists()) {
+            return back()
+                ->withInput()
+                ->withErrors(['email' => 'An account already exists for this email. Invite them directly from the user list.']);
+        }
 
         $inviteeEmail = $user?->email ?? $email;
 

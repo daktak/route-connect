@@ -536,6 +536,35 @@ class RbacTest extends TestCase
         ]);
     }
 
+    public function test_email_invites_are_rejected_when_an_account_exists(): void
+    {
+        $admin = User::factory()->create();
+        $existing = User::factory()->create();
+        $group = $this->makeGroup($admin, 'Existing Email Group');
+
+        $this->actingAs($admin)
+            ->post(route('groups.invitations.store', $group), ['email' => $existing->email])
+            ->assertSessionHasErrors('email');
+
+        $route = Route::create(['user_id' => $admin->id, 'name' => 'Invite Route']);
+        $ride = GroupRide::create([
+            'route_id' => $route->id,
+            'organizer_id' => $admin->id,
+            'title' => 'Invite Ride',
+            'ride_date' => now()->addDay(),
+            'status' => 'planned',
+            'version' => 1,
+            'visibility' => 'invite_only',
+        ]);
+
+        $this->actingAs($admin)
+            ->post(route('rides.invitations.store', $ride), ['email' => $existing->email])
+            ->assertSessionHasErrors('email');
+
+        $this->assertDatabaseMissing('group_invitations', ['group_id' => $group->id, 'email' => $existing->email]);
+        $this->assertDatabaseMissing('ride_invitations', ['group_ride_id' => $ride->id, 'email' => $existing->email]);
+    }
+
     public function test_open_group_policy_allows_immediate_join(): void
     {
         $admin = User::factory()->create();

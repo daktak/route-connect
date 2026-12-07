@@ -219,13 +219,19 @@
                             @error('invited_user_ids')
                                 <p class="mt-1 text-red-600 text-sm">{{ $message }}</p>
                             @enderror
-                            <div>
-                                <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Invite by email</label>
-                                <input type="email" name="invite_email" value="{{ old('invite_email') }}" placeholder="name@example.com" class="w-full px-3 py-2 border border-gray-300 rounded-lg">
-                                @error('invite_email')
-                                    <p class="mt-1 text-red-600 text-sm">{{ $message }}</p>
-                                @enderror
-                            </div>
+
+                            @can('create', [App\Models\RideInvitation::class, $ride])
+                                <div class="border-t border-gray-100 dark:border-gray-800 pt-4 space-y-2">
+                                    <label for="ride-invite-email" class="block text-sm font-medium text-gray-700 dark:text-gray-300">Invite by email</label>
+                                    <div class="flex flex-col sm:flex-row gap-3">
+                                        <input id="ride-invite-email" type="email" name="email" form="ride-email-invite-form" required placeholder="name@example.com" class="flex-1 px-3 py-2 border border-gray-300 rounded-lg">
+                                        <button type="submit" form="ride-email-invite-form" class="px-4 py-2 border border-gray-300 rounded-lg">Send email invite</button>
+                                    </div>
+                                    @error('email')
+                                        <p class="mt-1 text-red-600 text-sm">{{ $message }}</p>
+                                    @enderror
+                                </div>
+                            @endcan
                         </div>
                     </div>
                 </div>
@@ -248,6 +254,12 @@
                 </div>
             </div>
         </form>
+
+        @can('create', [App\Models\RideInvitation::class, $ride])
+            <form id="ride-email-invite-form" method="POST" action="{{ route('rides.invitations.store', $ride) }}" class="hidden">
+                @csrf
+            </form>
+        @endcan
 
         <form id="delete-ride-form" method="POST" action="{{ route('rides.destroy', $ride) }}" class="hidden">
             @csrf

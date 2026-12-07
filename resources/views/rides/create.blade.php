@@ -162,21 +162,15 @@
                             </select>
                         </div>
 
-                        <div x-show="visibility === 'invite_only'" x-cloak class="space-y-4">
+                        <div x-show="visibility === 'invite_only'" x-cloak>
                             <x-user-picker
                                 name="invited_user_ids[]"
                                 :users="$users"
                                 :selected="old('invited_user_ids', [])"
                                 label="Invited users"
                             />
-                            <div>
-                                <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Invite by email</label>
-                                <input type="email" name="invite_email" value="{{ old('invite_email') }}" placeholder="name@example.com" class="w-full px-3 py-2 border border-gray-300 rounded-lg">
-                                @error('invite_email')
-                                    <p class="mt-1 text-red-600 text-sm">{{ $message }}</p>
-                                @enderror
-                            </div>
                         </div>
+
                     </div>
                 </div>
             </div>

@@ -695,7 +695,8 @@ class RbacTest extends TestCase
             ->get(route('groups.edit', $group))
             ->assertOk()
             ->assertSee('Discord webhook URL')
-            ->assertDontSee('Group notifications');
+            ->assertSee('Group notifications')
+            ->assertSee('discordWebhook.trim()', false);
 
         $group->update(['discord_webhook_url' => 'https://discord.com/api/webhooks/123/token']);
 
@@ -731,6 +732,35 @@ class RbacTest extends TestCase
 
         $this->assertDatabaseHas('group_notification_settings', ['group_id' => $group->id, 'event' => GroupNotificationEvents::RIDE_CREATED, 'enabled' => false]);
         $this->assertDatabaseHas('group_notification_settings', ['group_id' => $group->id, 'event' => GroupNotificationEvents::RIDE_JOINED, 'enabled' => true]);
+    }
+
+    public function test_group_admin_can_set_notification_mode_when_adding_channel(): void
+    {
+        $admin = User::factory()->create();
+        $group = $this->makeGroup($admin, 'New Channel');
+
+        config([
+            'groups.discord_notifications' => true,
+            'groups.matrix_notifications' => false,
+        ]);
+
+        $this->actingAs($admin)->put(route('groups.update', $group), [
+            'name' => $group->name,
+            'slug' => $group->slug,
+            'discord_webhook_url' => 'https://discord.com/api/webhooks/123/token',
+            'discord_notifications_mode' => 'group_and_open',
+            'notification_settings_submitted' => 1,
+            'notification_settings' => [
+                GroupNotificationEvents::OPEN_RIDES => 1,
+            ],
+        ])->assertRedirect(route('groups.show', $group));
+
+        $this->assertSame('group_and_open', $group->fresh()->discord_notifications_mode);
+        $this->assertDatabaseHas('group_notification_settings', [
+            'group_id' => $group->id,
+            'event' => GroupNotificationEvents::OPEN_RIDES,
+            'enabled' => true,
+        ]);
     }
 
     public function test_group_creation_accepts_full_settings(): void

@@ -4,7 +4,13 @@
     </x-slot>
 
     <div class="max-w-2xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        <form method="POST" action="{{ route('groups.update', $group) }}" x-data="{ matrixMode: '{{ $group->matrixNotificationsMode() }}', discordMode: '{{ $group->discordNotificationsMode() }}', showName: {{ $group->show_group_name_to_nonmembers ? 'true' : 'false' }} }" class="space-y-4 bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-gray-100 dark:border-gray-800 p-6">
+        <form method="POST" action="{{ route('groups.update', $group) }}" x-data="{
+            matrixMode: @js(old('matrix_notifications_mode', $group->matrixNotificationsMode())),
+            discordMode: @js(old('discord_notifications_mode', $group->discordNotificationsMode())),
+            matrixRoom: @js(old('matrix_room_id', $group->matrix_room_id ?? '')),
+            discordWebhook: @js(old('discord_webhook_url', $group->discord_webhook_url ?? '')),
+            showName: {{ $group->show_group_name_to_nonmembers ? 'true' : 'false' }}
+        }" class="space-y-4 bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-gray-100 dark:border-gray-800 p-6">
             @csrf
             @method('PUT')
             <div>
@@ -48,13 +54,11 @@
             @if($matrixConfigured)
                 <div>
                     <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Matrix room ID</label>
-                    <input type="text" name="matrix_room_id" value="{{ old('matrix_room_id', $group->matrix_room_id) }}" class="w-full px-3 py-2 border border-gray-300 rounded-lg">
+                    <input type="text" name="matrix_room_id" x-model="matrixRoom" value="{{ old('matrix_room_id', $group->matrix_room_id) }}" class="w-full px-3 py-2 border border-gray-300 rounded-lg">
                 </div>
-            @endif
-            @if($matrixNotificationsAvailable)
-                <div>
+                <div x-show="matrixRoom.trim() !== ''" x-cloak>
                     <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Matrix notifications</label>
-                    <select name="matrix_notifications_mode" x-model="matrixMode" class="w-full px-3 py-2 border border-gray-300 rounded-lg">
+                    <select name="matrix_notifications_mode" x-model="matrixMode" :disabled="matrixRoom.trim() === ''" class="w-full px-3 py-2 border border-gray-300 rounded-lg">
                         <option value="group" @selected(old('matrix_notifications_mode', $group->matrix_notifications_mode) === 'group')>Group only</option>
                         <option value="group_and_open" @selected(old('matrix_notifications_mode', $group->matrix_notifications_mode) === 'group_and_open')>Group + open</option>
                     </select>
@@ -63,29 +67,27 @@
             @if($discordConfigured)
                 <div>
                     <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Discord webhook URL</label>
-                    <input type="url" name="discord_webhook_url" value="{{ old('discord_webhook_url', $group->discord_webhook_url) }}" placeholder="https://discord.com/api/webhooks/..." class="w-full px-3 py-2 border border-gray-300 rounded-lg">
+                    <input type="url" name="discord_webhook_url" x-model="discordWebhook" value="{{ old('discord_webhook_url', $group->discord_webhook_url) }}" placeholder="https://discord.com/api/webhooks/..." class="w-full px-3 py-2 border border-gray-300 rounded-lg">
                     @error('discord_webhook_url')
                         <p class="mt-1 text-red-600 text-sm">{{ $message }}</p>
                     @enderror
                 </div>
-            @endif
-            @if($discordNotificationsAvailable)
-                <div>
+                <div x-show="discordWebhook.trim() !== ''" x-cloak>
                     <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Discord notifications</label>
-                    <select name="discord_notifications_mode" x-model="discordMode" class="w-full px-3 py-2 border border-gray-300 rounded-lg">
+                    <select name="discord_notifications_mode" x-model="discordMode" :disabled="discordWebhook.trim() === ''" class="w-full px-3 py-2 border border-gray-300 rounded-lg">
                         <option value="group" @selected(old('discord_notifications_mode', $group->discord_notifications_mode) === 'group')>Group only</option>
                         <option value="group_and_open" @selected(old('discord_notifications_mode', $group->discord_notifications_mode) === 'group_and_open')>Group + open</option>
                     </select>
                 </div>
             @endif
-            @if($matrixNotificationsAvailable || $discordNotificationsAvailable)
-                <fieldset class="space-y-2 border-t border-gray-100 dark:border-gray-800 pt-4">
+            @if($matrixConfigured || $discordConfigured)
+                <fieldset class="space-y-2 border-t border-gray-100 dark:border-gray-800 pt-4" x-show="matrixRoom.trim() !== '' || discordWebhook.trim() !== ''" x-cloak>
                     <legend class="text-sm font-medium text-gray-700 dark:text-gray-300">Group notifications</legend>
                     <input type="hidden" name="notification_settings_submitted" value="1">
                     @foreach($notificationEvents as $event => $label)
                         <label
                             class="flex items-center gap-2 text-sm text-gray-700 dark:text-gray-300"
-                            @if($event === \App\Support\GroupNotificationEvents::OPEN_RIDES) x-show="matrixMode === 'group_and_open' || discordMode === 'group_and_open'" x-cloak @endif
+                            @if($event === \App\Support\GroupNotificationEvents::OPEN_RIDES) x-show="(matrixRoom.trim() !== '' && matrixMode === 'group_and_open') || (discordWebhook.trim() !== '' && discordMode === 'group_and_open')" x-cloak @endif
                         >
                             <input type="checkbox" name="notification_settings[{{ $event }}]" value="1" @checked(old("notification_settings.$event", $group->notificationEnabled($event)))>
                             {{ $label }}

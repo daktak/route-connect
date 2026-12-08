@@ -230,7 +230,7 @@ class GroupController extends Controller
             'slug' => 'required|string|max:255|unique:groups,slug,'.$group->id,
             'description' => 'nullable|string',
             'matrix_room_id' => 'nullable|string|max:255',
-            'matrix_notifications_mode' => [$this->matrixNotificationsAvailable($group) ? 'required' : 'nullable', 'in:group,group_and_open'],
+            'matrix_notifications_mode' => [$this->matrixConfigured() && $request->filled('matrix_room_id') ? 'required' : 'nullable', 'in:group,group_and_open'],
             'discord_webhook_url' => ['nullable', 'url', 'max:2048', function ($attribute, $value, $fail) {
                 if (! $value) {
                     return;
@@ -244,7 +244,7 @@ class GroupController extends Controller
                     $fail('The Discord webhook URL must be an HTTPS Discord webhook.');
                 }
             }],
-            'discord_notifications_mode' => [$this->discordNotificationsAvailable($group) ? 'required' : 'nullable', 'in:group,group_and_open'],
+            'discord_notifications_mode' => [$this->discordConfigured() && $request->filled('discord_webhook_url') ? 'required' : 'nullable', 'in:group,group_and_open'],
             'notification_settings' => 'nullable|array',
             'notification_settings.*' => 'boolean',
             'notification_settings_submitted' => 'nullable|boolean',
@@ -271,14 +271,17 @@ class GroupController extends Controller
             }],
         ]);
 
+        $matrixRoomId = $this->matrixConfigured() ? $request->input('matrix_room_id') : $group->matrix_room_id;
+        $discordWebhookUrl = $this->discordConfigured() ? $request->input('discord_webhook_url') : $group->discord_webhook_url;
+
         $group->update([
             'name' => $request->input('name'),
             'slug' => Str::slug($request->input('slug')),
             'description' => $request->input('description'),
-            'matrix_room_id' => $this->matrixConfigured() ? $request->input('matrix_room_id') : $group->matrix_room_id,
-            'matrix_notifications_mode' => $this->matrixNotificationsAvailable($group) ? $request->input('matrix_notifications_mode', 'group') : $group->matrix_notifications_mode,
-            'discord_webhook_url' => $this->discordConfigured() ? $request->input('discord_webhook_url') : $group->discord_webhook_url,
-            'discord_notifications_mode' => $this->discordNotificationsAvailable($group) ? $request->input('discord_notifications_mode', 'group') : $group->discord_notifications_mode,
+            'matrix_room_id' => $matrixRoomId,
+            'matrix_notifications_mode' => filled($matrixRoomId) ? $request->input('matrix_notifications_mode', 'group') : $group->matrix_notifications_mode,
+            'discord_webhook_url' => $discordWebhookUrl,
+            'discord_notifications_mode' => filled($discordWebhookUrl) ? $request->input('discord_notifications_mode', 'group') : $group->discord_notifications_mode,
             'show_group_name_to_nonmembers' => $request->boolean('show_group_name_to_nonmembers'),
             'join_policy' => $request->input('join_policy', $group->join_policy ?: 'invite'),
             'external_url' => $request->input('external_url') ?: null,
@@ -353,10 +356,13 @@ class GroupController extends Controller
             return;
         }
 
-        $modes = [
-            $request->input('matrix_notifications_mode', $group->matrix_notifications_mode),
-            $request->input('discord_notifications_mode', $group->discord_notifications_mode),
-        ];
+        $modes = [];
+        if ($this->matrixNotificationsAvailable($group)) {
+            $modes[] = $request->input('matrix_notifications_mode', $group->matrix_notifications_mode);
+        }
+        if ($this->discordNotificationsAvailable($group)) {
+            $modes[] = $request->input('discord_notifications_mode', $group->discord_notifications_mode);
+        }
 
         foreach (GroupNotificationEvents::all() as $event) {
             if ($event === GroupNotificationEvents::OPEN_RIDES && ! in_array('group_and_open', $modes, true)) {

@@ -157,8 +157,21 @@ sudo chmod -R ug+rwX storage bootstrap/cache
 ```
 
 GPX uploads are stored on the private `local` disk
-(`storage/app/private/gpx`) and streamed by the application, so **no
-`php artisan storage:link` is required**.
+(`storage/app/private/gpx`) and streamed by the application, so they do not need
+a public link. Public uploads **do**: group logos are written to the `public`
+disk (`storage/app/public/group-logos`) and served by the web server through
+`public/storage`, so create the symlink once per checkout as the user that owns
+`storage`:
+
+```sh
+sudo -u www-data php artisan storage:link
+```
+
+`public/storage` is gitignored, so it never arrives via `git pull` and must be
+recreated in every new deploy directory. Use `php artisan storage:link
+--relative` when deploying to release directories (the link then points at the
+shared `storage` rather than into a specific release). Without the link nginx
+falls through to Laravel and logo URLs return 404.
 
 ## 6. Cache configuration and routes
 
@@ -390,11 +403,12 @@ first if you are debugging).
 4. Confirm a private GPX download works
    (`/RouteConnect/routes/{id}/download`).
 5. `php artisan schedule:list` shows `rides:send-reminders` and `rides:mark-past-completed`.
-6. The queue worker is running (`sudo supervisorctl status route-connect-queue:*`); create
+6. `public/storage` exists (`ls -l public/storage`) and a group logo URL under `/storage/group-logos/...` returns `200`.
+7. The queue worker is running (`sudo supervisorctl status route-connect-queue:*`); create
    or join a ride and confirm the post appears in the configured Discord channel and in
    each Matrix room listed in `MATRIX_ROOM_IDS`.
-7. `php artisan queue:failed` is empty (no repeatedly failing Discord or Matrix jobs).
-8. `tail storage/logs/laravel.log` is free of errors.
+8. `php artisan queue:failed` is empty (no repeatedly failing Discord or Matrix jobs).
+9. `tail storage/logs/laravel.log` is free of errors.
 
 ## 12. Redeploying
 
@@ -407,7 +421,8 @@ php artisan migrate --force
 php artisan optimize
 php artisan queue:restart
 sudo systemctl reload php8.3-fpm
-
+# One-time per checkout/release dir (public/storage is gitignored):
+# php artisan storage:link --relative
 > If you changed `.env` during this deploy, `php artisan optimize` re-caches the new
 > values and `queue:restart` picks them up for the worker. Discord/Matrix vars
 > (`DISCORD_WEBHOOK_URL`, `DISCORD_INVITE_URL`, `MATRIX_INVITE_URL`, and all other

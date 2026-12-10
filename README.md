@@ -69,6 +69,9 @@ php artisan migrate
 # Build assets
 npm run build
 
+# Expose public-disk uploads (group logos) via public/storage
+php artisan storage:link
+
 # Start development server
 php artisan serve
 ```

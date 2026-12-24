@@ -238,11 +238,7 @@
                                         @forelse($pendingRideInvitations as $invitation)
                                             <li class="flex items-center justify-between gap-3 text-sm">
                                                 <span>{{ $invitation->user?->name ?? $invitation->email }}</span>
-                                                <form method="POST" action="{{ route('rides.invitations.destroy', [$ride, $invitation]) }}">
-                                                    @csrf
-                                                    @method('DELETE')
-                                                    <button type="submit" class="text-red-600 hover:underline">Cancel</button>
-                                                </form>
+                                                <button type="submit" form="cancel-invite-{{ $invitation->id }}" class="text-red-600 hover:underline">Cancel</button>
                                             </li>
                                         @empty
                                             <li class="text-gray-500">No pending invitations.</li>
@@ -277,6 +273,12 @@
             <form id="ride-email-invite-form" method="POST" action="{{ route('rides.invitations.store', $ride) }}" class="hidden">
                 @csrf
             </form>
+            @foreach($pendingRideInvitations as $invitation)
+                <form id="cancel-invite-{{ $invitation->id }}" method="POST" action="{{ route('rides.invitations.destroy', [$ride, $invitation]) }}" class="hidden">
+                    @csrf
+                    @method('DELETE')
+                </form>
+            @endforeach
         @endcan
 
         <form id="delete-ride-form" method="POST" action="{{ route('rides.destroy', $ride) }}" class="hidden">

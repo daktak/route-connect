@@ -418,7 +418,11 @@ class RideController extends Controller
         }
 
         if ($group) {
-            abort_unless(app(RidePolicy::class)->createForGroup(Auth::user(), $group, $visibility), 403, 'Ride creation is not allowed in this group.');
+            abort_unless(
+                Auth::user()->isAdmin() || app(RidePolicy::class)->createForGroup(Auth::user(), $group, $visibility),
+                403,
+                'Ride creation is not allowed in this group.'
+            );
         }
 
         $rideDateTime = $this->rideDateTime($request, $routeIds);

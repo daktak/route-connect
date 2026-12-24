@@ -1,5 +1,5 @@
 <div id="comment-{{ $comment->id }}"
-     class="flex gap-3 scroll-mt-24"
+     class="flex gap-3 scroll-mt-56"
      x-data="commentItem"
      data-comment-id="{{ $comment->id }}"
      data-route-id="{{ $comment->route_id }}"

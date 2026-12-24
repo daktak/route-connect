@@ -20,7 +20,7 @@
         <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
             <!-- Filters -->
             <aside class="lg:col-span-1">
-                <form method="GET" action="{{ route('rides.index') }}" class="bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-gray-100 dark:border-gray-800 p-6 sticky top-24">
+                <form method="GET" action="{{ route('rides.index') }}" class="bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-gray-100 dark:border-gray-800 p-6 sticky top-56">
                     <h2 class="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-4">Filters</h2>
 
                     <div class="mb-4">

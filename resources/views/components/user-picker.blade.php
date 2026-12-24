@@ -14,7 +14,7 @@
         'name' => $user->name,
         'email' => $user->email,
     ])->values();
-    $pickerSelected = collect($selected)->map(fn ($id) => (int) $id)->unique()->values();
+    $pickerSelected = collect($selected)->map(fn ($id) => (int) $id)->filter(fn ($id) => $id > 0)->unique()->values();
 @endphp
 
 <div x-data="userPicker({{ Js::from($pickerUsers) }}, {{ Js::from($pickerSelected) }}, {{ Js::from($name) }}, {{ Js::from($multiple) }})" class="space-y-3">

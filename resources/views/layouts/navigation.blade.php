@@ -27,7 +27,7 @@
 
                 @auth
                     @if(config('groups.enabled', true))
-                        <a href="{{ route('groups.index') }}" class="px-2 py-2 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-900 rounded">
+                        <a href="{{ route('groups.index') }}" class="text-sm font-medium {{ request()->routeIs('groups.*') ? 'text-primary' : 'text-gray-700 dark:text-gray-300 hover:text-primary' }} transition-colors">
                             Groups
                         </a>
                     @endif
@@ -66,7 +66,7 @@
                         </button>
 
                         <div x-show="open" x-cloak x-transition:enter="transition ease-out duration-100" x-transition:enter-start="transform opacity-0 scale-95" x-transition:enter-end="transform opacity-100 scale-100" x-transition:leave="transition ease-in duration-75" x-transition:leave-start="transform opacity-100 scale-100" x-transition:leave-end="transform opacity-0 scale-95" class="notification-dropdown">
-                            <div class="px-4 py-3 border-b border-gray-100 dark:border-gray-800 flex justify-between items-center">
+                            <div class="px-4 py-3 border-b border-gray-100 dark:border-gray-700 flex justify-between items-center">
                                 <h3 class="font-semibold text-gray-900 dark:text-gray-100">Notifications</h3>
                                 <div class="flex items-center gap-3">
                                     <button @click="markAllAsRead" class="text-xs text-primary hover:underline" x-show="unreadCount > 0">Mark all read</button>
@@ -97,8 +97,8 @@
                             </div>
 
                             @if (config('services.discord.invite_url'))
-                                <div class="border-t border-gray-100 dark:border-gray-800">
-                                    <a href="{{ config('services.discord.invite_url') }}" target="_blank" rel="noopener noreferrer" class="flex items-center gap-2 px-4 py-3 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:bg-gray-900">
+                                <div class="border-t border-gray-100 dark:border-gray-700">
+                                    <a href="{{ config('services.discord.invite_url') }}" target="_blank" rel="noopener noreferrer" class="flex items-center gap-2 px-4 py-3 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-900">
                                         <svg class="w-5 h-5 text-indigo-500" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                                             <path d="M20.317 4.369a19.79 19.79 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 0 0 .031.057 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028c.462-.63.874-1.295 1.226-1.994a.076.076 0 0 0-.041-.106 13.107 13.107 0 0 1-1.872-.892.077.077 0 0 1-.008-.128c.126-.094.252-.192.372-.291a.074.074 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.061 0a.074.074 0 0 1 .078.009c.12.099.246.198.373.292a.077.077 0 0 1-.006.127 12.3 12.3 0 0 1-1.873.891.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.029 19.839 19.839 0 0 0 6.002-3.03.077.077 0 0 0 .032-.055c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.028ZM8.02 15.331c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.095 2.157 2.42 0 1.333-.955 2.418-2.157 2.418Zm7.975 0c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.095 2.157 2.42 0 1.333-.947 2.418-2.157 2.418Z"/>
                                         </svg>
@@ -108,8 +108,8 @@
                             @endif
 
                             @if (config('services.matrix.invite_url'))
-                                <div class="border-t border-gray-100 dark:border-gray-800">
-                                    <a href="{{ config('services.matrix.invite_url') }}" target="_blank" rel="noopener noreferrer" class="flex items-center gap-2 px-4 py-3 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:bg-gray-900">
+                                <div class="border-t border-gray-100 dark:border-gray-700">
+                                    <a href="{{ config('services.matrix.invite_url') }}" target="_blank" rel="noopener noreferrer" class="flex items-center gap-2 px-4 py-3 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-900">
                                         <svg class="w-5 h-5 text-gray-900 dark:text-gray-100" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                                             <path d="M.632.55v22.9H2.28V24H0V0h2.28v.55zm7.043 7.26v1.157h.033c.309-.443.683-.784 1.117-1.024.433-.245.936-.365 1.5-.365.54 0 1.033.107 1.481.314.448.208.785.582 1.02 1.108.254-.374.6-.706 1.034-.992.434-.287.95-.43 1.546-.43.453 0 .872.056 1.26.167.388.11.716.286.993.525.276.239.49.547.643.93.15.381.223.834.223 1.353v5.64h-2.55v-4.78c0-.301-.02-.581-.06-.84-.04-.26-.114-.481-.22-.67-.106-.19-.258-.34-.456-.45-.198-.11-.45-.167-.755-.167-.31 0-.564.06-.76.18-.198.12-.356.28-.474.48-.118.2-.2.43-.246.69-.046.26-.07.53-.07.81v4.75h-2.55v-4.73c0-.26-.013-.52-.04-.78-.026-.26-.086-.49-.18-.7-.093-.21-.24-.38-.44-.51-.2-.13-.48-.2-.84-.2-.11 0-.244.02-.402.06-.158.04-.31.11-.456.21-.146.1-.266.24-.36.42-.094.18-.14.42-.14.72v5h-2.55V7.81zm14.63 9.62v-1.16h-.03c-.31.45-.69.79-1.12 1.03-.44.24-.94.36-1.5.36-.54 0-1.03-.1-1.48-.31-.45-.21-.79-.58-1.02-1.11-.25.37-.6.71-1.03.99-.44.29-.95.43-1.55.43-.45 0-.87-.06-1.26-.17-.39-.11-.72-.29-.99-.53-.28-.24-.49-.55-.64-.93-.15-.38-.23-.83-.23-1.35V7.81h2.55v4.78c0 .3.02.58.06.84.04.26.11.48.22.67.11.19.26.34.46.45.2.11.45.17.76.17.31 0 .56-.06.76-.18.2-.12.36-.28.47-.48.12-.2.2-.43.25-.69.04-.26.07-.53.07-.81V7.81h2.55v4.73c0 .26.01.52.04.78.03.26.09.49.18.7.09.21.24.38.44.51.2.13.48.2.84.2.11 0 .24-.02.4-.06.16-.04.31-.11.46-.21.15-.1.27-.24.36-.42.09-.18.14-.42.14-.72v-5h2.55v9.62zm1.953 9.07V.55H24V24h-2.28v-.55z"/>
                                         </svg>
@@ -132,18 +132,18 @@
                             </svg>
                         </button>
 
-                        <div x-show="open" x-cloak x-transition class="absolute right-0 mt-2 w-48 bg-white dark:bg-gray-800 rounded-lg shadow-lg border border-gray-100 dark:border-gray-800 py-1 z-[1000]">
-                            <a href="{{ route('profile.edit') }}" class="px-4 py-2 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:bg-gray-900 block">Profile</a>
-                            <a href="{{ route('routes.index') }}" class="px-4 py-2 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:bg-gray-900 block">My Routes</a>
-                            <a href="{{ route('rides.index') }}" class="px-4 py-2 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:bg-gray-900 block">My Rides</a>
+                        <div x-show="open" x-cloak x-transition class="absolute right-0 mt-2 w-48 bg-white dark:bg-gray-800 rounded-lg shadow-lg border border-gray-100 dark:border-gray-700 py-1 z-[1000]">
+                            <a href="{{ route('profile.edit') }}" class="px-4 py-2 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-900 block">Profile</a>
+                            <a href="{{ route('routes.index') }}" class="px-4 py-2 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-900 block">My Routes</a>
+                            <a href="{{ route('rides.index') }}" class="px-4 py-2 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-900 block">My Rides</a>
                             @if(auth()->user()->isAdmin())
-                                <hr class="my-1 border-gray-100 dark:border-gray-800">
-                                <a href="{{ route('admin.users.index') }}" class="px-4 py-2 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:bg-gray-900 block">Manage Users</a>
+                                <hr class="my-1 border-gray-100 dark:border-gray-700">
+                                <a href="{{ route('admin.users.index') }}" class="px-4 py-2 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-900 block">Manage Users</a>
                             @endif
-                            <hr class="my-1 border-gray-100 dark:border-gray-800">
+                            <hr class="my-1 border-gray-100 dark:border-gray-700">
                             <form method="POST" action="{{ route('logout') }}">
                                 @csrf
-                                <button type="submit" class="w-full px-4 py-2 text-left text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:bg-gray-900">Log Out</button>
+                                <button type="submit" class="w-full px-4 py-2 text-left text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-900">Log Out</button>
                             </form>
                         </div>
                     </div>
@@ -162,34 +162,34 @@
         </div>
 
         <!-- Mobile Menu -->
-        <div x-show="mobileMenuOpen" x-cloak x-transition class="md:hidden py-4 border-t border-gray-100 dark:border-gray-800">
+        <div x-show="mobileMenuOpen" x-cloak x-transition class="md:hidden py-4 border-t border-gray-100 dark:border-gray-700">
             <div class="flex flex-col gap-2">
-                <a href="{{ route('routes.index') }}" class="px-2 py-2 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:bg-gray-900 rounded">Routes</a>
+                <a href="{{ route('routes.index') }}" class="px-2 py-2 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-900 rounded">Routes</a>
                 @if(config('maps.enabled', true))
-                    <a href="{{ route('routes.map') }}" class="px-2 py-2 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:bg-gray-900 rounded">Map</a>
+                    <a href="{{ route('routes.map') }}" class="px-2 py-2 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-900 rounded">Map</a>
                 @endif
-                <a href="{{ route('rides.index') }}" class="px-2 py-2 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:bg-gray-900 rounded">Group Rides</a>
+                <a href="{{ route('rides.index') }}" class="px-2 py-2 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-900 rounded">Group Rides</a>
                 @auth
                     @if(config('groups.enabled', true))
                         <a href="{{ route('groups.index') }}" class="px-2 py-2 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-900 rounded">
                             Groups
                         </a>
                     @endif
-                    <a href="{{ route('routes.create') }}" class="px-2 py-2 rounded {{ request()->routeIs('routes.create') ? 'text-primary font-medium bg-primary/10' : 'text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:bg-gray-900' }}">Add Route</a>
-                    <a href="{{ route('rides.create') }}" class="px-2 py-2 rounded {{ request()->routeIs('rides.create') ? 'text-primary font-medium bg-primary/10' : 'text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:bg-gray-900' }}">Create Ride</a>
-                    <hr class="my-2 border-gray-100 dark:border-gray-800">
-                    <a href="{{ route('profile.edit') }}" class="px-2 py-2 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:bg-gray-900 rounded">Profile</a>
-                    <a href="{{ route('routes.index') }}" class="px-2 py-2 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:bg-gray-900 rounded">My Routes</a>
-                    <a href="{{ route('rides.index') }}" class="px-2 py-2 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:bg-gray-900 rounded">My Rides</a>
+                    <a href="{{ route('routes.create') }}" class="px-2 py-2 rounded {{ request()->routeIs('routes.create') ? 'text-primary font-medium bg-primary/10' : 'text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-900' }}">Add Route</a>
+                    <a href="{{ route('rides.create') }}" class="px-2 py-2 rounded {{ request()->routeIs('rides.create') ? 'text-primary font-medium bg-primary/10' : 'text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-900' }}">Create Ride</a>
+                    <hr class="my-2 border-gray-100 dark:border-gray-700">
+                    <a href="{{ route('profile.edit') }}" class="px-2 py-2 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-900 rounded">Profile</a>
+                    <a href="{{ route('routes.index') }}" class="px-2 py-2 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-900 rounded">My Routes</a>
+                    <a href="{{ route('rides.index') }}" class="px-2 py-2 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-900 rounded">My Rides</a>
                     @if(auth()->user()->isAdmin())
-                        <a href="{{ route('admin.users.index') }}" class="px-2 py-2 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:bg-gray-900 rounded">Manage Users</a>
+                        <a href="{{ route('admin.users.index') }}" class="px-2 py-2 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-900 rounded">Manage Users</a>
                     @endif
                     <form method="POST" action="{{ route('logout') }}" class="px-2 py-2">
                         @csrf
-                        <button type="submit" class="w-full text-left text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:bg-gray-900 rounded">Log Out</button>
+                        <button type="submit" class="w-full text-left text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-900 rounded">Log Out</button>
                     </form>
                 @else
-                    <a href="{{ route('login') }}" class="px-2 py-2 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:bg-gray-900 rounded">Log in</a>
+                    <a href="{{ route('login') }}" class="px-2 py-2 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-900 rounded">Log in</a>
                     <a href="{{ route('register') }}" class="px-2 py-2 bg-primary text-white text-center rounded font-medium">Sign Up</a>
                 @endauth
             </div>

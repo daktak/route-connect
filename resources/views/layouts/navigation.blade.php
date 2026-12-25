@@ -1,4 +1,4 @@
-<nav x-data="{ mobileMenuOpen: false }" class="bg-white dark:bg-gray-800 dark:bg-gray-800 shadow-sm sticky top-0 z-[1000]" aria-label="Main navigation">
+<nav x-data="{ mobileMenuOpen: false }" class="bg-white dark:bg-gray-800 dark:bg-gray-800 shadow-sm sticky top-0 z-[1100]" aria-label="Main navigation">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div class="flex justify-between h-16">
             <!-- Logo -->

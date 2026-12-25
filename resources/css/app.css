@@ -26,6 +26,7 @@
 /* Leaflet map styles */
 .leaflet-container {
     @apply rounded-lg border border-gray-200;
+    isolation: isolate;
 }
 
 .leaflet-popup-content-wrapper {

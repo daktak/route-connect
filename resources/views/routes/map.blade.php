@@ -92,7 +92,7 @@
 
             <!-- Map Area -->
             <div class="flex-1 relative">
-                <div x-ref="map" x-init="initMap($el)" class="absolute inset-0"></div>
+                <div x-ref="map" x-init="initMap($el)" class="absolute inset-0 z-0"></div>
 
                 <!-- Locate Button -->
                 <button @click="locateUser()" class="absolute top-4 right-4 z-20 bg-white dark:bg-gray-800 shadow-lg rounded-lg p-2 text-gray-700 dark:text-gray-300 hover:text-primary transition-colors" title="Center on my location" aria-label="Center on my location">

@@ -38,7 +38,7 @@
                 <!-- Route Map -->
                 <div class="bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-gray-100 dark:border-gray-800 overflow-hidden">
                     <div class="aspect-video relative">
-                        <div id="ride-map" class="absolute inset-0" x-data="routeMap({
+                        <div id="ride-map" class="absolute inset-0 z-0" x-data="routeMap({
                             routeGeometry: {{ Js::from($ride->route->geometry) }},
                             difficulty: {{ Js::from($ride->route->difficulty) }},
                             meetingPoint: {{ Js::from(

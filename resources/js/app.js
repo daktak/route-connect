@@ -1,8 +1,28 @@
 import Alpine from 'alpinejs';
 import 'leaflet/dist/leaflet.css';
 import L from 'leaflet';
-import Chart from 'chart.js/auto';
-import 'chartjs-adapter-date-fns';
+import {
+    Chart,
+    CategoryScale,
+    LinearScale,
+    LineController,
+    LineElement,
+    PointElement,
+    Legend,
+    Title,
+    Tooltip,
+} from 'chart.js';
+
+Chart.register(
+    CategoryScale,
+    LinearScale,
+    LineController,
+    LineElement,
+    PointElement,
+    Legend,
+    Title,
+    Tooltip,
+);
 
 window.Alpine = Alpine;
 window.Chart = Chart;

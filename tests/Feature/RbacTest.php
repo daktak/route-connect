@@ -565,6 +565,53 @@ class RbacTest extends TestCase
         $this->assertDatabaseMissing('ride_invitations', ['group_ride_id' => $ride->id, 'email' => $existing->email]);
     }
 
+    public function test_email_invites_are_only_available_in_edit_for_invite_only_rides(): void
+    {
+        $organizer = User::factory()->create();
+        $route = Route::create(['user_id' => $organizer->id, 'name' => 'Invite Route']);
+
+        $openRide = GroupRide::create([
+            'route_id' => $route->id,
+            'organizer_id' => $organizer->id,
+            'title' => 'Open Ride',
+            'ride_date' => now()->addDay(),
+            'status' => 'planned',
+            'version' => 1,
+            'visibility' => 'open',
+        ]);
+
+        $inviteOnlyRide = GroupRide::create([
+            'route_id' => $route->id,
+            'organizer_id' => $organizer->id,
+            'title' => 'Invite Only Ride',
+            'ride_date' => now()->addDay(),
+            'status' => 'planned',
+            'version' => 1,
+            'visibility' => 'invite_only',
+        ]);
+
+        $this->actingAs($organizer)
+            ->get(route('rides.show', $openRide))
+            ->assertOk()
+            ->assertDontSee('Invite by email');
+
+        $this->actingAs($organizer)
+            ->get(route('rides.show', $inviteOnlyRide))
+            ->assertOk()
+            ->assertDontSee('Invite by email');
+
+        $this->actingAs($organizer)
+            ->post(route('rides.invitations.store', $openRide), ['email' => 'rider@example.com'])
+            ->assertForbidden();
+
+        $this->actingAs($organizer)
+            ->get(route('rides.edit', $inviteOnlyRide))
+            ->assertOk()
+            ->assertSee('Invite by email');
+
+        $this->assertDatabaseMissing('ride_invitations', ['group_ride_id' => $openRide->id, 'email' => 'rider@example.com']);
+    }
+
     public function test_open_group_policy_allows_immediate_join(): void
     {
         $admin = User::factory()->create();

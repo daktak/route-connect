@@ -220,7 +220,7 @@
                                 <p class="mt-1 text-red-600 text-sm">{{ $message }}</p>
                             @enderror
 
-                            @can('create', [App\Models\RideInvitation::class, $ride])
+                            @can('manage', [App\Models\RideInvitation::class, $ride])
                                 <div class="border-t border-gray-100 dark:border-gray-800 pt-4 space-y-2">
                                     <label for="ride-invite-email" class="block text-sm font-medium text-gray-700 dark:text-gray-300">Invite by email</label>
                                     <div class="flex flex-col sm:flex-row gap-3">
@@ -269,7 +269,7 @@
             </div>
         </form>
 
-        @can('create', [App\Models\RideInvitation::class, $ride])
+        @can('manage', [App\Models\RideInvitation::class, $ride])
             <form id="ride-email-invite-form" method="POST" action="{{ route('rides.invitations.store', $ride) }}" class="hidden">
                 @csrf
             </form>

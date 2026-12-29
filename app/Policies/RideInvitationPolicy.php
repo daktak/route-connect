@@ -8,7 +8,7 @@ use App\Models\User;
 
 class RideInvitationPolicy
 {
-    public function create(User $user, GroupRide $ride): bool
+    public function manage(User $user, GroupRide $ride): bool
     {
         if ($ride->group_id !== null && ! config('groups.enabled', true)) {
             return false;
@@ -23,6 +23,11 @@ class RideInvitationPolicy
         }
 
         return $ride->group_id !== null && $ride->group && $ride->group->isAdmin($user);
+    }
+
+    public function create(User $user, GroupRide $ride): bool
+    {
+        return $ride->visibility === 'invite_only' && $this->manage($user, $ride);
     }
 
     public function accept(User $user, RideInvitation $invitation): bool
@@ -50,6 +55,6 @@ class RideInvitationPolicy
 
     public function cancel(User $user, RideInvitation $invitation): bool
     {
-        return $invitation->ride && $this->create($user, $invitation->ride);
+        return $invitation->ride && $this->manage($user, $invitation->ride);
     }
 }

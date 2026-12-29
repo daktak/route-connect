@@ -2179,3 +2179,12 @@ Alpine.store('routeHover', {
 });
 
 Alpine.start();
+
+if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+        const base = (document.querySelector('meta[name="app-base-url"]')?.content || '').replace(/\/+$/, '');
+        navigator.serviceWorker.register(`${base}/sw.js`, { scope: `${base}/` }).catch((error) => {
+            console.error('Service worker registration failed:', error);
+        });
+    });
+}

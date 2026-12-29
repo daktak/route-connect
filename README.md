@@ -212,6 +212,23 @@ Run the scheduler with cron:
 * * * * * cd /path/to/Routes && php artisan schedule:run >> /dev/null 2>&1
 ```
 
+## PWA
+
+Route Connect ships as a Progressive Web App (installable on supported browsers/devices).
+
+- Web app manifest: `public/manifest.webmanifest` (not the Vite build manifest at `public/build/manifest.json`).
+- Service worker: `public/sw.js` (static, versioned). It precaches core PWA assets, uses network-first for navigations with an offline fallback (`public/offline.html`), and cache-first for hashed Vite build assets.
+- Icons: `public/icons/` (generated map-pin icons) and `public/favicon.ico`.
+
+Local testing:
+
+```bash
+npm run build
+php artisan serve
+```
+
+The service worker is registered only for production builds (`import.meta.env.PROD`) to avoid stale assets during `npm run dev`. Use HTTPS for installability outside `localhost` (localhost is treated as a secure context).
+
 ## Project Structure
 
 ```

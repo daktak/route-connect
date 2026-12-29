@@ -2198,6 +2198,182 @@ Alpine.store('routeHover', {
     clear() { this.lat = null; this.lng = null; },
 });
 
+Alpine.data('pushNotificationSettings', (initialEnabled = false) => ({
+    pushEnabled: !!initialEnabled,
+    supported: false,
+    permission: 'default',
+    subscribed: false,
+    busy: false,
+    error: '',
+    statusMessage: 'Checking browser support...',
+
+    init() {
+        this.supported = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+        this.permission = this.supported ? Notification.permission : 'unsupported';
+        this.refreshStatus();
+    },
+
+    get buttonLabel() {
+        if (this.busy) return 'Working...';
+        if (!this.supported) return 'Not supported';
+        if (this.permission === 'denied') return 'Blocked';
+        return this.subscribed ? 'Disable on this device' : 'Enable on this device';
+    },
+
+    async getRegistration() {
+        const registration = await navigator.serviceWorker.getRegistration();
+        if (!registration) {
+            throw new Error('Service worker is not registered. Push works in production builds over HTTPS.');
+        }
+        return navigator.serviceWorker.ready;
+    },
+
+    async refreshStatus() {
+        if (!this.supported) {
+            this.statusMessage = 'Push notifications are not supported by this browser.';
+            return;
+        }
+
+        if (this.permission === 'denied') {
+            this.statusMessage = 'Notifications are blocked in your browser settings.';
+            return;
+        }
+
+        try {
+            const registration = await navigator.serviceWorker.getRegistration();
+            if (!registration) {
+                this.statusMessage = 'Service worker not registered yet. Push works in production builds over HTTPS.';
+                return;
+            }
+            const ready = await navigator.serviceWorker.ready;
+            const subscription = await ready.pushManager.getSubscription();
+            this.subscribed = !!subscription;
+            if (this.subscribed && subscription) {
+                await this.syncSubscription(subscription);
+            }
+            this.statusMessage = this.subscribed
+                ? 'This device is subscribed to push notifications.'
+                : 'This device is not subscribed yet.';
+        } catch (e) {
+            this.statusMessage = 'Service worker is not ready yet. Push works after the app is built and loaded over HTTPS.';
+        }
+    },
+
+    async toggleDevice() {
+        if (this.busy || !this.supported || this.permission === 'denied') return;
+        this.error = '';
+        this.busy = true;
+        try {
+            if (this.subscribed) {
+                await this.unsubscribeDevice();
+            } else {
+                await this.subscribeDevice();
+            }
+        } catch (e) {
+            this.error = e?.message || 'Failed to update push subscription.';
+        } finally {
+            this.busy = false;
+            await this.refreshStatus();
+        }
+    },
+
+    async syncSubscription(subscription) {
+        try {
+            await fetch(appUrl('/push-subscriptions'), {
+                method: 'POST',
+                credentials: 'same-origin',
+                headers: {
+                    'Content-Type': 'application/json',
+                    Accept: 'application/json',
+                    'X-CSRF-TOKEN': csrfToken(),
+                },
+                body: JSON.stringify(subscription.toJSON()),
+            });
+        } catch {
+            // Best-effort sync.
+        }
+    },
+
+    async subscribeDevice() {
+        const permission = await Notification.requestPermission();
+        this.permission = permission;
+        if (permission !== 'granted') {
+            throw new Error('Browser notification permission was not granted.');
+        }
+
+        const keyResponse = await fetch(appUrl('/push/vapid-public-key'), {
+            credentials: 'same-origin',
+            headers: { Accept: 'application/json' },
+        });
+        const keyData = await keyResponse.json();
+        if (!keyResponse.ok || !keyData.enabled || !keyData.public_key) {
+            throw new Error('Push notifications are not configured on the server.');
+        }
+
+        const registration = await this.getRegistration();
+        let subscription = await registration.pushManager.getSubscription();
+        if (!subscription) {
+            subscription = await registration.pushManager.subscribe({
+                userVisibleOnly: true,
+                applicationServerKey: this.base64UrlToUint8Array(keyData.public_key),
+            });
+        }
+
+        const response = await fetch(appUrl('/push-subscriptions'), {
+            method: 'POST',
+            credentials: 'same-origin',
+            headers: {
+                'Content-Type': 'application/json',
+                Accept: 'application/json',
+                'X-CSRF-TOKEN': csrfToken(),
+            },
+            body: JSON.stringify(subscription.toJSON()),
+        });
+
+        if (!response.ok) {
+            throw new Error('Failed to save push subscription.');
+        }
+
+        this.subscribed = true;
+    },
+
+    async unsubscribeDevice() {
+        const registration = await this.getRegistration();
+        const subscription = await registration.pushManager.getSubscription();
+        if (!subscription) {
+            this.subscribed = false;
+            return;
+        }
+
+        const endpoint = subscription.endpoint;
+        await subscription.unsubscribe();
+
+        await fetch(appUrl('/push-subscriptions'), {
+            method: 'DELETE',
+            credentials: 'same-origin',
+            headers: {
+                'Content-Type': 'application/json',
+                Accept: 'application/json',
+                'X-CSRF-TOKEN': csrfToken(),
+            },
+            body: JSON.stringify({ endpoint }),
+        });
+
+        this.subscribed = false;
+    },
+
+    base64UrlToUint8Array(base64String) {
+        const padding = '='.repeat((4 - (base64String.length % 4)) % 4);
+        const base64 = (base64String + padding).replace(/-/g, '+').replace(/_/g, '/');
+        const raw = atob(base64);
+        const output = new Uint8Array(raw.length);
+        for (let i = 0; i < raw.length; i += 1) {
+            output[i] = raw.charCodeAt(i);
+        }
+        return output;
+    },
+}));
+
 Alpine.start();
 
 if (import.meta.env.PROD && 'serviceWorker' in navigator) {

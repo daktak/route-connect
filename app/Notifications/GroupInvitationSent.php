@@ -4,6 +4,7 @@ namespace App\Notifications;
 
 use App\Models\GroupInvitation;
 use App\Notifications\Concerns\HasEmailNotification;
+use App\Notifications\Concerns\HasPushNotification;
 use Illuminate\Bus\Queueable;
 use Illuminate\Notifications\Notification;
 
@@ -11,13 +12,13 @@ class GroupInvitationSent extends Notification
 {
     public const EMAIL_CATEGORY = 'group_invitations';
 
-    use HasEmailNotification, Queueable;
+    use HasEmailNotification, HasPushNotification, Queueable;
 
     public function __construct(public GroupInvitation $invitation) {}
 
     public function via($notifiable): array
     {
-        return ['database'];
+        return $this->pushChannels($notifiable);
     }
 
     public function toArray($notifiable): array

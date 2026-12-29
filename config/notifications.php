@@ -17,10 +17,13 @@ return [
 
     'email_enabled' => (bool) env('EMAIL_NOTIFICATIONS_ENABLED', false),
 
+    'push_enabled' => (bool) env('PUSH_NOTIFICATIONS_ENABLED', false),
+
     'email_categories' => [
         'route_comments' => 'Comments on my routes',
         'ride_comments' => 'Comments on my rides',
         'ride_joined' => 'People joining my rides',
+        'ride_left' => 'People leaving my rides',
         'ride_changed' => 'Ride changes',
         'ride_cancelled' => 'Ride cancellations',
         'ride_reminders' => 'Ride reminders',
@@ -31,6 +34,10 @@ return [
     ],
 
     'email_defaults' => [
+        'ride_invitations' => true,
+    ],
+
+    'push_defaults' => [
         'ride_invitations' => true,
     ],
 

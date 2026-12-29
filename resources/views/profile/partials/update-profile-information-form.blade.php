@@ -112,6 +112,51 @@
             </div>
         @endif
 
+        @if($pushNotificationsAvailable ?? false)
+            <div x-data="pushNotificationSettings({{ old('push_notifications', $user->push_notifications) ? 'true' : 'false' }})" class="space-y-6">
+                <div>
+                    <x-input-label for="push_notifications" :value="__('Browser Push Notifications')" />
+                    <input type="hidden" name="push_notifications" value="0">
+                    <div class="mt-1 flex items-center gap-2">
+                        <input type="checkbox" name="push_notifications" id="push_notifications" value="1" x-model="pushEnabled" class="rounded border-gray-300 text-primary focus:ring-primary">
+                        <label for="push_notifications" class="text-sm text-gray-700 dark:text-gray-300">{{ __('Receive browser push notifications') }}</label>
+                    </div>
+                    <p class="mt-1 text-xs text-gray-500">Push notifications can arrive even when the site is closed.</p>
+                    <x-input-error class="mt-2" :messages="$errors->get('push_notifications')" />
+                </div>
+
+                <div x-show="pushEnabled" x-cloak>
+                    <x-input-label :value="__('What to receive as push')" />
+                    <input type="hidden" name="push_categories_submitted" value="1" :disabled="!pushEnabled">
+                    <div class="mt-2 space-y-2">
+                        @foreach($emailCategories as $category => $label)
+                            <label class="flex items-center gap-2 text-sm text-gray-700 dark:text-gray-300">
+                                <input type="checkbox" name="push_categories[]" value="{{ $category }}" class="rounded border-gray-300 text-primary focus:ring-primary" :disabled="!pushEnabled" @checked(in_array($category, old('push_categories', $pushPreferences->filter()->keys()->all()), true))>
+                                {{ $label }}
+                            </label>
+                        @endforeach
+                    </div>
+                    <x-input-error class="mt-2" :messages="$errors->get('push_categories')" />
+                </div>
+
+                <div x-show="pushEnabled" x-cloak class="rounded-lg border border-gray-200 dark:border-gray-700 p-4 space-y-3">
+                    <div class="flex items-center justify-between gap-4">
+                        <div>
+                            <p class="text-sm font-medium text-gray-900 dark:text-gray-100">This device</p>
+                            <p class="text-xs text-gray-500" x-text="statusMessage"></p>
+                        </div>
+                        <button type="button"
+                                @click="toggleDevice()"
+                                :disabled="busy || !supported"
+                                class="inline-flex items-center px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md text-sm font-medium text-gray-700 dark:text-gray-300 bg-white dark:bg-gray-800 hover:bg-gray-50 dark:hover:bg-gray-700 disabled:opacity-50">
+                            <span x-text="buttonLabel"></span>
+                        </button>
+                    </div>
+                    <p x-show="error" x-text="error" class="text-xs text-red-600"></p>
+                </div>
+            </div>
+        @endif
+
         <div class="flex items-center gap-4">
             <x-primary-button>{{ __('Save') }}</x-primary-button>
 

@@ -13,13 +13,14 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Facades\DB;
+use NotificationChannels\WebPush\HasPushSubscriptions;
 
-#[Fillable(['name', 'email', 'password', 'phone', 'emergency_contact_name', 'emergency_contact_phone', 'email_notifications', 'telegram_chat_id', 'route_filters', 'route_view_mode', 'theme', 'email_digest_frequency'])]
+#[Fillable(['name', 'email', 'password', 'phone', 'emergency_contact_name', 'emergency_contact_phone', 'email_notifications', 'push_notifications', 'telegram_chat_id', 'route_filters', 'route_view_mode', 'theme', 'email_digest_frequency'])]
 #[Hidden(['password', 'remember_token'])]
 class User extends Authenticatable
 {
     /** @use HasFactory<UserFactory> */
-    use HasFactory, Notifiable;
+    use HasFactory, HasPushSubscriptions, Notifiable;
 
     protected function casts(): array
     {
@@ -27,6 +28,7 @@ class User extends Authenticatable
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
             'email_notifications' => 'boolean',
+            'push_notifications' => 'boolean',
             'route_filters' => 'array',
             'email_digest_last_sent_at' => 'datetime',
         ];
@@ -68,6 +70,23 @@ class User extends Authenticatable
         return in_array($this->email_digest_frequency, ['none', 'daily', 'weekly'], true)
             ? $this->email_digest_frequency
             : 'none';
+    }
+
+    public function pushNotificationPreferences(): HasMany
+    {
+        return $this->hasMany(UserPushNotificationPreference::class);
+    }
+
+    public function pushNotificationPreference(string $category): bool
+    {
+        $preference = $this->pushNotificationPreferences()->where('category', $category)->first();
+
+        return $preference?->enabled ?? (bool) config("notifications.push_defaults.{$category}", false);
+    }
+
+    public function wantsPushCategory(string $category): bool
+    {
+        return (bool) $this->push_notifications && $this->pushNotificationPreference($category);
     }
 
     public function roles(): BelongsToMany

@@ -2,7 +2,7 @@
  * Conservative MPA strategy: network-first navigations, cache-first hashed build assets.
  * Bump CACHE_VERSION to force an update after changing precached assets.
  */
-const CACHE_VERSION = 'route-connect-v1';
+const CACHE_VERSION = 'route-connect-v2';
 const PRECACHE = [
   './offline.html',
   './manifest.webmanifest',
@@ -97,4 +97,104 @@ self.addEventListener('fetch', (event) => {
   }
 
   // Default: network passthrough for dynamic JSON/HTML fragments/etc.
+});
+
+function scopeUrl(path) {
+  return new URL(path || './', self.registration.scope).toString();
+}
+
+function resolveTargetUrl(rawUrl) {
+  if (!rawUrl) return scopeUrl('./');
+
+  try {
+    const url = new URL(rawUrl, self.registration.scope);
+    if (url.origin !== self.location.origin) return scopeUrl('./');
+    return url.toString();
+  } catch {
+    return scopeUrl('./');
+  }
+}
+
+self.addEventListener('push', (event) => {
+  let payload = {};
+  if (event.data) {
+    try {
+      payload = event.data.json();
+    } catch {
+      payload = { title: 'Route Connect', body: event.data.text() };
+    }
+  }
+
+  const title = payload.title || 'Route Connect';
+  const options = {
+    body: payload.body || '',
+    icon: payload.icon || scopeUrl('./icons/icon-192.png'),
+    badge: payload.badge || scopeUrl('./icons/favicon-32x32.png'),
+    data: {
+      ...(payload.data || {}),
+      url: resolveTargetUrl(payload.data?.url || payload.url || './'),
+    },
+    tag: payload.tag,
+    renotify: payload.renotify === true,
+    requireInteraction: payload.requireInteraction === true,
+  };
+
+  event.waitUntil(self.registration.showNotification(title, options));
+});
+
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+
+  const targetUrl = resolveTargetUrl(event.notification?.data?.url);
+
+  event.waitUntil((async () => {
+    const clientList = await clients.matchAll({ type: 'window', includeUncontrolled: true });
+
+    for (const client of clientList) {
+      if (client.url === targetUrl && 'focus' in client) {
+        return client.focus();
+      }
+    }
+
+    for (const client of clientList) {
+      if ('focus' in client) {
+        try {
+          await client.navigate(targetUrl);
+          return client.focus();
+        } catch {
+          // Fall back to opening a new window.
+        }
+      }
+    }
+
+    if (clients.openWindow) {
+      return clients.openWindow(targetUrl);
+    }
+  })());
+});
+
+self.addEventListener('pushsubscriptionchange', (event) => {
+  const subscribeOptions = event.oldSubscription ? {
+    userVisibleOnly: true,
+    applicationServerKey: event.oldSubscription.options.applicationServerKey,
+  } : null;
+
+  if (!subscribeOptions) return;
+
+  event.waitUntil((async () => {
+    try {
+      const newSubscription = await self.registration.pushManager.subscribe(subscribeOptions);
+      await fetch(scopeUrl('./push-subscriptions'), {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: {
+          'Content-Type': 'application/json',
+          Accept: 'application/json',
+        },
+        body: JSON.stringify(newSubscription.toJSON()),
+      });
+    } catch {
+      // Best-effort resubscribe; user can re-enable from profile.
+    }
+  })());
 });

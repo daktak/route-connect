@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\ProfileUpdateRequest;
 use App\Services\EmailNotificationService;
+use App\Services\PushNotificationService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -38,6 +39,15 @@ class ProfileController extends Controller
                     : (bool) config("notifications.email_defaults.{$category}", false),
             ]);
 
+        $pushNotificationsAvailable = app(PushNotificationService::class)->available();
+        $storedPushPreferences = $user->pushNotificationPreferences()->pluck('enabled', 'category');
+        $pushPreferences = collect(array_keys(config('notifications.email_categories')))
+            ->mapWithKeys(fn ($category) => [
+                $category => $storedPushPreferences->has($category)
+                    ? (bool) $storedPushPreferences->get($category)
+                    : (bool) config("notifications.push_defaults.{$category}", false),
+            ]);
+
         return view('profile.edit', [
             'user' => $user,
             'groupMemberships' => $groupMemberships,
@@ -45,6 +55,8 @@ class ProfileController extends Controller
             'emailCategories' => $emailCategories,
             'emailPreferences' => $emailPreferences,
             'emailDigestFrequency' => $user->emailDigestFrequency(),
+            'pushNotificationsAvailable' => $pushNotificationsAvailable,
+            'pushPreferences' => $pushPreferences,
         ]);
     }
 
@@ -66,6 +78,17 @@ class ProfileController extends Controller
 
             foreach (array_keys(config('notifications.email_categories')) as $category) {
                 $request->user()->emailNotificationPreferences()->updateOrCreate(
+                    ['category' => $category],
+                    ['enabled' => in_array($category, $selected, true)]
+                );
+            }
+        }
+
+        if ($request->boolean('push_categories_submitted')) {
+            $selected = $request->input('push_categories', []);
+
+            foreach (array_keys(config('notifications.email_categories')) as $category) {
+                $request->user()->pushNotificationPreferences()->updateOrCreate(
                     ['category' => $category],
                     ['enabled' => in_array($category, $selected, true)]
                 );

@@ -11,6 +11,7 @@ use App\Http\Controllers\GroupLogoController;
 use App\Http\Controllers\GroupMemberController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\PushSubscriptionController;
 use App\Http\Controllers\RatingController;
 use App\Http\Controllers\RideAttendeeController;
 use App\Http\Controllers\RideCommentController;
@@ -142,6 +143,13 @@ Route::post('/notifications/{notification}/read', [NotificationController::class
 Route::post('/notifications/read-all', [NotificationController::class, 'markAllAsRead'])->name('notifications.read-all')->middleware('auth');
 Route::delete('/notifications', [NotificationController::class, 'clearAll'])->name('notifications.clear-all')->middleware('auth');
 Route::delete('/notifications/{notification}', [NotificationController::class, 'destroy'])->name('notifications.destroy')->middleware('auth');
+
+// Push notifications
+Route::middleware('auth')->group(function () {
+    Route::get('/push/vapid-public-key', [PushSubscriptionController::class, 'vapidPublicKey'])->name('push.vapid-public-key')->middleware('throttle:60,1');
+    Route::post('/push-subscriptions', [PushSubscriptionController::class, 'store'])->name('push-subscriptions.store')->middleware('throttle:30,1');
+    Route::delete('/push-subscriptions', [PushSubscriptionController::class, 'destroy'])->name('push-subscriptions.destroy')->middleware('throttle:30,1');
+});
 
 // GPX API
 Route::post('/api/routes/parse-gpx', [GpxController::class, 'parse'])->name('api.routes.parse-gpx');

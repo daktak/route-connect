@@ -6,6 +6,7 @@ use App\Models\GroupRide;
 use App\Models\RideComment;
 use App\Models\User;
 use App\Notifications\Concerns\HasEmailNotification;
+use App\Notifications\Concerns\HasPushNotification;
 use Illuminate\Bus\Queueable;
 use Illuminate\Notifications\Notification;
 use Illuminate\Support\Str;
@@ -14,13 +15,13 @@ class RideCommentReply extends Notification
 {
     public const EMAIL_CATEGORY = 'ride_comments';
 
-    use HasEmailNotification, Queueable;
+    use HasEmailNotification, HasPushNotification, Queueable;
 
     public function __construct(public GroupRide $ride, public RideComment $comment, public User $author) {}
 
     public function via(object $notifiable): array
     {
-        return ['database'];
+        return $this->pushChannels($notifiable);
     }
 
     public function toArray(object $notifiable): array

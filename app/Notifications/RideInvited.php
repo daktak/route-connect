@@ -5,6 +5,7 @@ namespace App\Notifications;
 use App\Models\GroupRide;
 use App\Models\RideInvitation;
 use App\Notifications\Concerns\HasEmailNotification;
+use App\Notifications\Concerns\HasPushNotification;
 use Illuminate\Bus\Queueable;
 use Illuminate\Notifications\Notification;
 
@@ -12,13 +13,13 @@ class RideInvited extends Notification
 {
     public const EMAIL_CATEGORY = 'ride_invitations';
 
-    use HasEmailNotification, Queueable;
+    use HasEmailNotification, HasPushNotification, Queueable;
 
     public function __construct(public GroupRide $ride, public RideInvitation $invitation) {}
 
     public function via($notifiable): array
     {
-        return ['database'];
+        return $this->pushChannels($notifiable);
     }
 
     public function toArray($notifiable): array

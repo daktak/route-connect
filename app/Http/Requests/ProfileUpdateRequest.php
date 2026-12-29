@@ -30,10 +30,14 @@ class ProfileUpdateRequest extends FormRequest
             'emergency_contact_name' => ['nullable', 'string', 'max:255'],
             'emergency_contact_phone' => ['nullable', 'string', 'max:50'],
             'email_notifications' => ['boolean'],
+            'push_notifications' => ['boolean'],
             'email_digest_frequency' => ['nullable', Rule::in(['none', 'daily', 'weekly'])],
             'email_categories' => ['nullable', 'array'],
             'email_categories.*' => ['string', Rule::in(array_keys(config('notifications.email_categories')))],
             'email_categories_submitted' => ['nullable', 'boolean'],
+            'push_categories' => ['nullable', 'array'],
+            'push_categories.*' => ['string', Rule::in(array_keys(config('notifications.email_categories')))],
+            'push_categories_submitted' => ['nullable', 'boolean'],
             'telegram_chat_id' => ['nullable', 'string', 'max:255'],
         ];
     }

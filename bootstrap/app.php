@@ -16,6 +16,9 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->web(append: [
             ForceAppUrl::class,
         ]);
+        $middleware->validateCsrfTokens(except: [
+            'push-subscriptions',
+        ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(

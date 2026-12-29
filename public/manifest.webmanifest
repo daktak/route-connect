@@ -6,8 +6,10 @@
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
   "background_color": "#f9fafb",
   "theme_color": "#2563eb",
+  "categories": ["sports", "navigation", "social"],
   "icons": [
     {
       "src": "icons/icon-192.png",

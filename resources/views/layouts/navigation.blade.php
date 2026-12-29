@@ -42,6 +42,14 @@
 
             <!-- Right Side Actions -->
             <div class="flex items-center gap-4">
+                <div x-data x-show="$store.pwaInstall.available" x-cloak>
+                    <button type="button" @click="$store.pwaInstall.install()" class="hidden sm:inline-flex items-center gap-2 px-3 py-2 text-sm font-medium text-gray-700 dark:text-gray-300 hover:text-primary hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg transition-colors" aria-label="Install app">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5m0 0l5-5m-5 5V4"/>
+                        </svg>
+                        <span>Install app</span>
+                    </button>
+                </div>
                 <button type="button" @click="$store.theme.set($store.theme.mode === 'dark' ? 'light' : 'dark')" class="p-2 text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:text-gray-100 hover:bg-gray-100 dark:bg-gray-800 rounded-lg transition-colors" aria-label="Toggle theme">
                     <svg x-show="$store.theme.mode !== 'dark'" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"/></svg>
                     <svg x-show="$store.theme.mode === 'dark'" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"/></svg>
@@ -164,6 +172,12 @@
         <!-- Mobile Menu -->
         <div x-show="mobileMenuOpen" x-cloak x-transition class="md:hidden py-4 border-t border-gray-100 dark:border-gray-700">
             <div class="flex flex-col gap-2">
+                <button type="button" x-data x-show="$store.pwaInstall.available" x-cloak @click="$store.pwaInstall.install(); mobileMenuOpen = false" class="px-2 py-2 text-left text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-900 rounded flex items-center gap-2">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5m0 0l5-5m-5 5V4"/>
+                    </svg>
+                    Install app
+                </button>
                 <a href="{{ route('routes.index') }}" class="px-2 py-2 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-900 rounded">Routes</a>
                 @if(config('maps.enabled', true))
                     <a href="{{ route('routes.map') }}" class="px-2 py-2 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-900 rounded">Map</a>
@@ -192,6 +206,30 @@
                     <a href="{{ route('login') }}" class="px-2 py-2 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-900 rounded">Log in</a>
                     <a href="{{ route('register') }}" class="px-2 py-2 bg-primary text-white text-center rounded font-medium">Sign Up</a>
                 @endauth
+            </div>
+        </div>
+    </div>
+
+    <div x-data x-show="$store.pwaInstall.showHelp" x-cloak class="fixed inset-0 z-[1200] flex items-end sm:items-center justify-center p-4" aria-modal="true" role="dialog">
+        <div class="absolute inset-0 bg-gray-900/50" @click="$store.pwaInstall.closeHelp()"></div>
+        <div class="relative w-full max-w-md rounded-lg bg-white dark:bg-gray-800 shadow-xl border border-gray-200 dark:border-gray-700 p-5">
+            <div class="flex items-start justify-between gap-4">
+                <div>
+                    <h2 class="text-lg font-semibold text-gray-900 dark:text-gray-100">Install Route Connect</h2>
+                    <p class="mt-2 text-sm text-gray-600 dark:text-gray-400">On iPhone/iPad, install this app from Safari:</p>
+                </div>
+                <button type="button" @click="$store.pwaInstall.closeHelp()" class="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200" aria-label="Close">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+                </button>
+            </div>
+            <ol class="mt-4 space-y-2 text-sm text-gray-700 dark:text-gray-300 list-decimal list-inside">
+                <li>Tap the Share button in Safari.</li>
+                <li>Scroll down and tap <span class="font-medium">Add to Home Screen</span>.</li>
+                <li>Tap <span class="font-medium">Add</span>.</li>
+            </ol>
+            <div class="mt-5 flex justify-end gap-3">
+                <button type="button" @click="$store.pwaInstall.dismiss()" class="px-4 py-2 text-sm font-medium rounded-lg border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700">Don't show again</button>
+                <button type="button" @click="$store.pwaInstall.closeHelp()" class="px-4 py-2 text-sm font-medium rounded-lg bg-primary text-white hover:bg-primary-hover">Got it</button>
             </div>
         </div>
     </div>

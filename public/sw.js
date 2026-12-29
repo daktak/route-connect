@@ -2,7 +2,7 @@
  * Conservative MPA strategy: network-first navigations, cache-first hashed build assets.
  * Bump CACHE_VERSION to force an update after changing precached assets.
  */
-const CACHE_VERSION = 'route-connect-v2';
+const CACHE_VERSION = 'route-connect-v3';
 const PRECACHE = [
   './offline.html',
   './manifest.webmanifest',

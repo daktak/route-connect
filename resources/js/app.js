@@ -2198,6 +2198,101 @@ Alpine.store('routeHover', {
     clear() { this.lat = null; this.lng = null; },
 });
 
+Alpine.store('pwaInstall', {
+    deferredPrompt: null,
+    canInstall: false,
+    isInstalled: false,
+    isIOS: false,
+    isIOSSafari: false,
+    showHelp: false,
+    dismissed: false,
+
+    init() {
+        const standalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+        this.isInstalled = standalone;
+        const ua = window.navigator.userAgent || '';
+        this.isIOS = /iPad|iPhone|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+        const isSafari = /Safari/i.test(ua) && !/CriOS|FxiOS|EdgiOS|Chrome|Android/i.test(ua);
+        this.isIOSSafari = this.isIOS && isSafari;
+        this.dismissed = this.wasDismissed();
+        if (this.isInstalled || this.dismissed) {
+            this.canInstall = false;
+            this.deferredPrompt = null;
+        }
+    },
+
+    capturePrompt(event) {
+        event.preventDefault();
+        this.deferredPrompt = event;
+        this.canInstall = !this.isInstalled && !this.wasDismissed();
+    },
+
+    markInstalled() {
+        this.isInstalled = true;
+        this.canInstall = false;
+        this.deferredPrompt = null;
+        this.showHelp = false;
+    },
+
+    wasDismissed() {
+        try {
+            const until = Number(localStorage.getItem('pwa-install-dismissed-until') || 0);
+            return until > Date.now();
+        } catch {
+            return false;
+        }
+    },
+
+    get available() {
+        if (this.isInstalled) return false;
+        if (this.canInstall) return true;
+        return this.isIOSSafari && !this.wasDismissed();
+    },
+
+    async install() {
+        if (this.isInstalled) return;
+
+        if (this.deferredPrompt) {
+            const prompt = this.deferredPrompt;
+            this.deferredPrompt = null;
+            this.canInstall = false;
+            prompt.prompt();
+            try {
+                await prompt.userChoice;
+            } catch {
+                // Ignore; appinstalled event will handle success.
+            }
+            return;
+        }
+
+        if (this.isIOSSafari) {
+            this.showHelp = true;
+        }
+    },
+
+    closeHelp() {
+        this.showHelp = false;
+    },
+
+    dismiss() {
+        this.showHelp = false;
+        this.canInstall = false;
+        try {
+            const days = 7;
+            localStorage.setItem('pwa-install-dismissed-until', String(Date.now() + (days * 24 * 60 * 60 * 1000)));
+        } catch {
+            // Ignore storage errors.
+        }
+        this.dismissed = true;
+    },
+});
+
+window.addEventListener('beforeinstallprompt', (event) => Alpine.store('pwaInstall').capturePrompt(event));
+window.addEventListener('appinstalled', () => Alpine.store('pwaInstall').markInstalled());
+window.matchMedia('(display-mode: standalone)').addEventListener?.('change', (event) => {
+    if (event.matches) Alpine.store('pwaInstall').markInstalled();
+});
+
 Alpine.data('pushNotificationSettings', (initialEnabled = false) => ({
     pushEnabled: !!initialEnabled,
     supported: false,

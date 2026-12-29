@@ -1,13 +1,13 @@
 <nav x-data="{ mobileMenuOpen: false }" class="bg-white dark:bg-gray-800 dark:bg-gray-800 shadow-sm sticky top-0 z-[1100]" aria-label="Main navigation">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div class="flex justify-between h-16">
+        <div class="flex justify-between h-16 gap-2">
             <!-- Logo -->
-            <div class="flex items-center">
-                <a href="{{ route('rides.index') }}" class="flex items-center gap-2 text-xl font-semibold text-gray-900 dark:text-gray-100">
-                    <svg class="w-8 h-8 text-primary" fill="currentColor" viewBox="0 0 24 24">
+            <div class="flex items-center min-w-0">
+                <a href="{{ route('rides.index') }}" class="flex items-center gap-2 text-lg sm:text-xl font-semibold text-gray-900 dark:text-gray-100 min-w-0">
+                    <svg class="w-8 h-8 text-primary shrink-0" fill="currentColor" viewBox="0 0 24 24">
                         <path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z"/>
                     </svg>
-                    <span>{{ config('app.name') }}</span>
+                    <span class="truncate">{{ config('app.name') }}</span>
                 </a>
             </div>
 
@@ -41,7 +41,7 @@
             </div>
 
             <!-- Right Side Actions -->
-            <div class="flex items-center gap-4">
+            <div class="flex items-center gap-1 sm:gap-4 shrink-0">
                 <div x-data x-show="$store.pwaInstall.available" x-cloak class="hidden sm:flex">
                     <button type="button" @click="$store.pwaInstall.install()" class="inline-flex items-center gap-2 px-3 py-2 text-sm font-medium text-gray-700 dark:text-gray-300 hover:text-primary hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg transition-colors" aria-label="Install app">
                         <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">

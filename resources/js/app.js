@@ -2372,6 +2372,16 @@ Alpine.data('pushNotificationSettings', (initialEnabled = false) => ({
         }
     },
 
+    subscriptionPayload(subscription) {
+        const payload = subscription.toJSON();
+        if (!payload.contentEncoding) {
+            const supported = (typeof PushManager !== 'undefined' && PushManager.supportedContentEncodings) || [];
+            payload.contentEncoding = supported.includes('aes128gcm') ? 'aes128gcm'
+                : (supported.includes('aesgcm') ? 'aesgcm' : 'aes128gcm');
+        }
+        return payload;
+    },
+
     async syncSubscription(subscription) {
         try {
             await fetch(appUrl('/push-subscriptions'), {
@@ -2382,7 +2392,7 @@ Alpine.data('pushNotificationSettings', (initialEnabled = false) => ({
                     Accept: 'application/json',
                     'X-CSRF-TOKEN': csrfToken(),
                 },
-                body: JSON.stringify(subscription.toJSON()),
+                body: JSON.stringify(this.subscriptionPayload(subscription)),
             });
         } catch {
             // Best-effort sync.
@@ -2422,7 +2432,7 @@ Alpine.data('pushNotificationSettings', (initialEnabled = false) => ({
                 Accept: 'application/json',
                 'X-CSRF-TOKEN': csrfToken(),
             },
-            body: JSON.stringify(subscription.toJSON()),
+            body: JSON.stringify(this.subscriptionPayload(subscription)),
         });
 
         if (!response.ok) {

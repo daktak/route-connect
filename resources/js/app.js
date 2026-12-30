@@ -2479,6 +2479,97 @@ Alpine.data('pushNotificationSettings', (initialEnabled = false) => ({
     },
 }));
 
+Alpine.data('shareLink', (payload = {}) => ({
+    title: payload.title || '',
+    text: payload.text || '',
+    url: payload.url || '',
+    label: payload.label || 'Share',
+    copied: false,
+    busy: false,
+    isPwa: false,
+
+    init() {
+        this.isPwa = this.detectPwa();
+    },
+
+    detectPwa() {
+        if (typeof window === 'undefined') return false;
+
+        const modes = ['standalone', 'fullscreen', 'minimal-ui'];
+        if (window.matchMedia && modes.some((mode) => window.matchMedia(`(display-mode: ${mode})`).matches)) {
+            return true;
+        }
+
+        if (window.navigator && window.navigator.standalone === true) {
+            return true;
+        }
+
+        return false;
+    },
+
+    async share() {
+        if (this.busy || !this.url) return;
+        this.busy = true;
+
+        try {
+            if (navigator.share) {
+                try {
+                    const data = { title: this.title, url: this.url };
+                    if (this.text) data.text = this.text;
+                    await navigator.share(data);
+                    return;
+                } catch (error) {
+                    if (error && error.name === 'AbortError') {
+                        return;
+                    }
+                    // Fall through to clipboard copy on non-abort errors.
+                }
+            }
+
+            const copied = await this.copyToClipboard(this.url);
+            if (copied) {
+                this.copied = true;
+                setTimeout(() => {
+                    this.copied = false;
+                }, 2000);
+            }
+        } finally {
+            this.busy = false;
+        }
+    },
+
+    async copyToClipboard(value) {
+        if (navigator.clipboard && window.isSecureContext) {
+            try {
+                await navigator.clipboard.writeText(value);
+                return true;
+            } catch (_) {
+                // Fall through to legacy copy.
+            }
+        }
+
+        const textarea = document.createElement('textarea');
+        textarea.value = value;
+        textarea.setAttribute('readonly', '');
+        textarea.style.position = 'fixed';
+        textarea.style.left = '-9999px';
+        textarea.style.opacity = '0';
+        document.body.appendChild(textarea);
+        textarea.select();
+        textarea.setSelectionRange(0, value.length);
+
+        let ok = false;
+        try {
+            ok = document.execCommand('copy');
+        } catch (_) {
+            ok = false;
+        }
+
+        document.body.removeChild(textarea);
+        return ok;
+    },
+}));
+
 Alpine.start();
 
 if (import.meta.env.PROD && 'serviceWorker' in navigator) {

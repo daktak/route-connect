@@ -14,6 +14,11 @@
                 </div>
             </div>
             <div class="flex gap-2">
+                <x-share-button
+                    :url="route('groups.show', $group)"
+                    :title="$group->name"
+                    :text="'Check out this group on Route Connect: ' . $group->name"
+                />
                 @if($isAdmin)
                     <a href="{{ route('groups.members.index', $group) }}" class="px-4 py-2 border border-gray-300 rounded-lg">Members</a>
                     <a href="{{ route('groups.join-requests.index', $group) }}" class="px-4 py-2 border border-gray-300 rounded-lg">Join requests{{ $pendingJoinRequests ? ' ('.$pendingJoinRequests.')' : '' }}</a>

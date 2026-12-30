@@ -21,6 +21,11 @@
                 @endif
             </div>
             <div class="flex items-center gap-2">
+                <x-share-button
+                    :url="route('rides.show', $ride)"
+                    :title="$ride->title ?? $ride->route->name"
+                    :text="'Join this ride on Route Connect: ' . ($ride->title ?? $ride->route->name) . ' — ' . $ride->ride_date->timezone($ride->timezoneName())->format('D, M j, Y g:i A')"
+                />
                 <span class="ride-status {{ $ride->status }}">{{ ucfirst($ride->status) }}</span>
                 @auth
                     @can('update', $ride)

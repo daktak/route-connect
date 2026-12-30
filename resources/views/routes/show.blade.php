@@ -8,11 +8,18 @@
                     <p class="text-gray-600 dark:text-gray-400 mt-1">Group: <a href="{{ route('groups.show', $route->group) }}" class="font-medium hover:underline">{{ $route->group->name }}</a></p>
                 @endif
             </div>
-            @auth
-                @can('update', $route)
-                    <a href="{{ route('routes.edit', $route) }}" class="border border-gray-300 text-gray-700 dark:text-gray-300 px-4 py-2 rounded-lg hover:bg-gray-50 dark:bg-gray-900 transition-colors">Edit</a>
-                @endcan
-            @endauth
+            <div class="flex items-center gap-2">
+                <x-share-button
+                    :url="route('routes.show', $route)"
+                    :title="$route->name"
+                    :text="'Check out this route on Route Connect: ' . $route->name . ' (' . $route->distance_km . ' km, ' . $route->elevation_gain_m . ' m elevation)'"
+                />
+                @auth
+                    @can('update', $route)
+                        <a href="{{ route('routes.edit', $route) }}" class="border border-gray-300 text-gray-700 dark:text-gray-300 px-4 py-2 rounded-lg hover:bg-gray-50 dark:bg-gray-900 transition-colors">Edit</a>
+                    @endcan
+                @endauth
+            </div>
         </div>
     </x-slot>
 

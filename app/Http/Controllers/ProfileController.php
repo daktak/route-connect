@@ -4,7 +4,6 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\ProfileUpdateRequest;
 use App\Services\EmailNotificationService;
-use App\Services\PushNotificationService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -39,7 +38,7 @@ class ProfileController extends Controller
                     : (bool) config("notifications.email_defaults.{$category}", false),
             ]);
 
-        $pushNotificationsAvailable = app(PushNotificationService::class)->available();
+        $pushNotificationsAvailable = (bool) config('notifications.push_enabled', false);
         $storedPushPreferences = $user->pushNotificationPreferences()->pluck('enabled', 'category');
         $pushPreferences = collect(array_keys(config('notifications.email_categories')))
             ->mapWithKeys(fn ($category) => [
@@ -65,7 +64,14 @@ class ProfileController extends Controller
      */
     public function update(ProfileUpdateRequest $request): RedirectResponse
     {
-        $request->user()->fill($request->validated());
+        $validated = $request->validated();
+        $pushNotificationsAvailable = (bool) config('notifications.push_enabled', false);
+
+        if (! $pushNotificationsAvailable) {
+            unset($validated['push_notifications']);
+        }
+
+        $request->user()->fill($validated);
 
         if ($request->user()->isDirty('email')) {
             $request->user()->email_verified_at = null;
@@ -84,7 +90,7 @@ class ProfileController extends Controller
             }
         }
 
-        if ($request->boolean('push_categories_submitted')) {
+        if ($pushNotificationsAvailable && $request->boolean('push_categories_submitted')) {
             $selected = $request->input('push_categories', []);
 
             foreach (array_keys(config('notifications.email_categories')) as $category) {

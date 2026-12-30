@@ -2614,6 +2614,7 @@ Alpine.data('gpxShare', (downloadUrl, filename) => ({
         try {
             const response = await fetch(this.downloadUrl, { credentials: 'same-origin' });
             if (!response.ok) {
+                console.warn('GPX preload failed', { url: this.downloadUrl, status: response.status });
                 return;
             }
 
@@ -2627,9 +2628,24 @@ Alpine.data('gpxShare', (downloadUrl, filename) => ({
             if (navigator.canShare && navigator.canShare({ files: [file] })) {
                 this.file = file;
                 this.ready = true;
+                console.info('GPX ready for sharing', {
+                    url: this.downloadUrl,
+                    name: file.name,
+                    size: file.size,
+                    type: file.type,
+                    secureContext: window.isSecureContext,
+                });
+            } else {
+                console.warn('GPX downloaded but file sharing is not supported for this file', {
+                    url: this.downloadUrl,
+                    name: file.name,
+                    size: file.size,
+                    type: file.type,
+                    secureContext: window.isSecureContext,
+                });
             }
-        } catch (_) {
-            // Keep the share button hidden when the GPX cannot be prepared.
+        } catch (error) {
+            console.warn('GPX preload failed', { url: this.downloadUrl, error });
         }
     },
 
@@ -2641,13 +2657,30 @@ Alpine.data('gpxShare', (downloadUrl, filename) => ({
         this.sharing = true;
         this.error = '';
         try {
+            console.info('Sharing GPX', {
+                url: this.downloadUrl,
+                name: this.file.name,
+                size: this.file.size,
+                type: this.file.type,
+                secureContext: window.isSecureContext,
+            });
             await navigator.share({ files: [this.file], title: this.file.name });
         } catch (error) {
             if (error && error.name === 'AbortError') {
                 return;
             }
-            console.error('GPX share failed:', error);
-            this.error = error?.message || String(error);
+            console.error('GPX share failed:', {
+                error,
+                name: error?.name,
+                message: error?.message,
+                url: this.downloadUrl,
+                fileName: this.file?.name,
+                fileSize: this.file?.size,
+                fileType: this.file?.type,
+                secureContext: window.isSecureContext,
+            });
+            const name = error?.name ? `${error.name}: ` : '';
+            this.error = `${name}${error?.message || String(error)}`;
         } finally {
             this.sharing = false;
         }

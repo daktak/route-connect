@@ -2570,6 +2570,90 @@ Alpine.data('shareLink', (payload = {}) => ({
     },
 }));
 
+Alpine.data('gpxShare', (downloadUrl, filename) => ({
+    downloadUrl,
+    canShareFiles: false,
+    sharing: false,
+    ready: false,
+    file: null,
+    isPwa: false,
+    error: '',
+
+    init() {
+        this.isPwa = this.detectPwa();
+        this.canShareFiles = this.detectFileShareSupport();
+
+        if (!this.isPwa || !this.canShareFiles) {
+            return;
+        }
+
+        this.loadFile();
+    },
+
+    detectPwa() {
+        if (typeof window === 'undefined') return false;
+
+        const modes = ['standalone', 'fullscreen', 'minimal-ui'];
+        if (window.matchMedia && modes.some((mode) => window.matchMedia(`(display-mode: ${mode})`).matches)) {
+            return true;
+        }
+
+        return !!(window.navigator && window.navigator.standalone === true);
+    },
+
+    detectFileShareSupport() {
+        try {
+            const probe = new File(['gpx'], 'probe.gpx', { type: 'application/gpx+xml' });
+            return !!(navigator.canShare && navigator.canShare({ files: [probe] }));
+        } catch (_) {
+            return false;
+        }
+    },
+
+    async loadFile() {
+        try {
+            const response = await fetch(this.downloadUrl, { credentials: 'same-origin' });
+            if (!response.ok) {
+                return;
+            }
+
+            const blob = await response.blob();
+            const safeName = String(filename || 'route.gpx')
+                .replace(/[^a-zA-Z0-9._\- ]+/g, '_')
+                .replace(/\s+/g, ' ')
+                .trim() || 'route.gpx';
+            const file = new File([blob], safeName, { type: 'application/gpx+xml' });
+
+            if (navigator.canShare && navigator.canShare({ files: [file] })) {
+                this.file = file;
+                this.ready = true;
+            }
+        } catch (_) {
+            // Keep the share button hidden when the GPX cannot be prepared.
+        }
+    },
+
+    async share() {
+        if (!this.ready || !this.file || this.sharing) {
+            return;
+        }
+
+        this.sharing = true;
+        this.error = '';
+        try {
+            await navigator.share({ files: [this.file], title: this.file.name });
+        } catch (error) {
+            if (error && error.name === 'AbortError') {
+                return;
+            }
+            console.error('GPX share failed:', error);
+            this.error = error?.message || String(error);
+        } finally {
+            this.sharing = false;
+        }
+    },
+}));
+
 Alpine.start();
 
 if (import.meta.env.PROD && 'serviceWorker' in navigator) {

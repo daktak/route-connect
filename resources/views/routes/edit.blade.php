@@ -116,9 +116,9 @@
 
             <!-- GPX File Info -->
             @if($route->gpx_file_path)
-                <div class="bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-gray-100 dark:border-gray-800 p-6">
+                <div class="bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-gray-100 dark:border-gray-800 p-6" x-data="gpxShare(@js(route('routes.download', $route)), @js($route->name . '.gpx'))">
                     <h3 class="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-4">GPX File</h3>
-                    <div class="flex items-center justify-between p-4 bg-gray-50 dark:bg-gray-900 rounded-lg">
+                    <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between p-4 bg-gray-50 dark:bg-gray-900 rounded-lg">
                         <div class="flex items-center gap-3">
                             <svg class="w-8 h-8 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"/>
@@ -128,7 +128,13 @@
                                 <p class="text-sm text-gray-500">Uploaded {{ $route->created_at->diffForHumans() }}</p>
                             </div>
                         </div>
-                        <a href="{{ route('routes.download', $route) }}" class="text-primary hover:underline text-sm font-medium">Download</a>
+                        <div class="flex flex-col items-end gap-2">
+                            <div class="flex items-center gap-4">
+                                <button type="button" x-show="ready" x-cloak @click="share()" :disabled="sharing" :aria-busy="sharing" class="text-primary hover:underline text-sm font-medium disabled:opacity-60 disabled:cursor-wait" x-text="sharing ? 'Sharing…' : 'Share'">Share</button>
+                                <a href="{{ route('routes.download', $route) }}" class="text-primary hover:underline text-sm font-medium">Download</a>
+                            </div>
+                            <p x-show="error" x-cloak class="text-sm text-red-600" x-text="error" role="alert"></p>
+                        </div>
                     </div>
                 </div>
             @endif

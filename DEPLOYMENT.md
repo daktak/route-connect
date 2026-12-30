@@ -111,6 +111,13 @@ MATRIX_TIMEOUT=5
 MATRIX_RETRY_ATTEMPTS=2
 MATRIX_MAX_RETRY_DELAY_MS=30000
 
+# Browser push notifications (Web Push / VAPID). Generate keys with: php artisan webpush:vapid
+# Profile push options are shown only when PUSH_NOTIFICATIONS_ENABLED=true.
+PUSH_NOTIFICATIONS_ENABLED=false
+VAPID_SUBJECT=
+VAPID_PUBLIC_KEY=
+VAPID_PRIVATE_KEY=
+
 # Hours before a ride starts that confirmed attendees are reminded
 RIDE_REMINDER_HOURS=24
 

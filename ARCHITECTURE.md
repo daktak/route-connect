@@ -114,6 +114,15 @@ Email-related columns:
 - `users.email_digest_last_sent_at`
 - `notifications.emailed_at`: set after instant email delivery; digest excludes it
 
+**user_push_notification_preferences** - Per-user browser push categories
+- id, user_id, category, enabled, timestamps; unique(user_id,category)
+
+**push_subscriptions** - Browser/device Web Push subscriptions (webpush package)
+- id, subscribable morph, endpoint, public_key, auth_token, contentEncoding, timestamps
+
+Push-related columns:
+- `users.push_notifications`: master browser-push opt-in (profile option shown only when `PUSH_NOTIFICATIONS_ENABLED=true`)
+
 **roles** / **permissions** / **role_permissions** / **user_roles** / **group_permissions** - RBAC
 - app roles `app_admin`, `user`; group roles `member`, `admin`
 - group permissions `allow_route_comments`, `allow_ride_comments`, `allow_route_ratings`, `allow_group_ride_creation`, `allow_group_route_creation`
@@ -232,6 +241,9 @@ Ride Created (v1) → Users Join (stored with v1)
 | GET | /notifications | NotificationController@index | notifications.index |
 | POST | /notifications/{notification}/read | NotificationController@markAsRead | notifications.read |
 | POST | /notifications/read-all | NotificationController@markAllAsRead | notifications.read-all |
+| GET | /push/vapid-public-key | PushSubscriptionController@vapidPublicKey | push.vapid-public-key |
+| POST | /push-subscriptions | PushSubscriptionController@store | push-subscriptions.store |
+| DELETE | /push-subscriptions | PushSubscriptionController@destroy | push-subscriptions.destroy |
 | POST | /api/routes/parse-gpx | GpxController@parse | api.routes.parse-gpx |
 
 ## Frontend Components
@@ -274,7 +286,7 @@ Ride Created (v1) → Users Join (stored with v1)
 
 Global Discord/Matrix broadcasts are sent only for open/public events. In-app targeted notifications remain. Groups can configure `matrix_room_id` + `matrix_notifications_mode=group|group_and_open` and/or `discord_webhook_url` + `discord_notifications_mode=group|group_and_open`. `group_notification_settings` toggles individual events; `open_rides` applies only when a channel mode is `group_and_open`. `GROUP_DISCORD_NOTIFICATIONS_ENABLED` gates group Discord settings; `GROUP_SYSTEM_NOTIFICATIONS_ENABLED` gates forwarding group events to site-wide channels.
 
-Notifications are delivered in-app and processed through the database queue (`QUEUE_CONNECTION=database`). Optional email uses `EmailNotificationService` (global gate + mail configuration + per-user category preferences) with instant delivery and daily/weekly digests (`notifications:send-email-digests`). GPX parsing is performed synchronously by the `GpxParser` service.
+Notifications are delivered in-app and processed through the database queue (`QUEUE_CONNECTION=database`). Optional browser push uses `PushNotificationService` (gated by `PUSH_NOTIFICATIONS_ENABLED` + VAPID keys, per-user/category preferences) via the Web Push channel. Optional email uses `EmailNotificationService` (global gate + mail configuration + per-user category preferences) with instant delivery and daily/weekly digests (`notifications:send-email-digests`). GPX parsing is performed synchronously by the `GpxParser` service.
 
 Past `planned`/`confirmed` group rides are auto-marked `completed` by the scheduled `rides:mark-past-completed` command (`routes/console.php`, hourly); cancelled rides are left untouched.
 

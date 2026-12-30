@@ -18,10 +18,10 @@ A Laravel web application for cyclists to share routes, discover rides, and coor
 - **Group Ride Discovery** - Group Rides is the default landing page; filter by status (upcoming/past/all) and date range, defaulting to upcoming rides.
 - **Meeting Point Picker** - Click the map to set a ride meeting point, with reverse-geocoded place names.
 - **Weather & Air Quality** - Open-Meteo forecasts for upcoming rides.
-- **Notifications** - In-app ride changes, cancellations, joins, reminders, route and ride comments, replies, group invitations, and ride invitations (database channel). Optional instant email and daily/weekly email digests when `EMAIL_NOTIFICATIONS_ENABLED=true` and mail is configured. Global Discord/Matrix broadcasts are for open/public events. Groups can configure Matrix rooms and/or Discord webhooks with `group` or `group_and_open` modes and per-event toggles.
+- **Notifications** - In-app ride changes, cancellations, joins, reminders, route and ride comments, replies, group invitations, and ride invitations (database channel). Optional browser push (Web Push/VAPID) and optional instant email plus daily/weekly digests when enabled and configured. Global Discord/Matrix broadcasts are for open/public events. Groups can configure Matrix rooms and/or Discord webhooks with `group` or `group_and_open` modes and per-event toggles.
 - **Admin User Management** - Users listed in `ADMIN_EMAILS` can view, edit, and delete other users.
 
- > **Notifications:** in-app notifications are always stored. Email is delivered only when enabled globally and configured in `.env`; users control categories and digest frequency on their profile. Telegram delivery is not implemented.
+ > **Notifications:** in-app notifications are always stored. Browser push options appear on the profile only when `PUSH_NOTIFICATIONS_ENABLED=true` (and require VAPID keys to subscribe). Email is delivered only when enabled globally and configured in `.env`; users control categories and digest frequency on their profile. Telegram delivery is not implemented.
 
 ## Tech Stack
 
@@ -316,6 +316,13 @@ to the signed-in user (`users.route_filters`, `users.route_view_mode`) through
 - `notifications:send-email-digests` runs hourly and sends at most one digest per period.
 - Telegram delivery is not implemented.
 
+### Browser Push Notifications
+- Requires `PUSH_NOTIFICATIONS_ENABLED=true`. The push options on the profile page are hidden unless this env flag is enabled.
+- Generate VAPID keys with `php artisan webpush:vapid` and set `VAPID_SUBJECT`, `VAPID_PUBLIC_KEY`, and `VAPID_PRIVATE_KEY`.
+- Users can enable push per category on their profile and subscribe/unsubscribe the current browser/device.
+- Push delivery uses the Web Push channel and the `push_subscriptions` table; it follows the same notification categories as email.
+- Actual push sending requires valid VAPID configuration; the profile/device subscription endpoint reports when push is not configured.
+
 ### Group Ride Versioning & Voting
 When the organizer changes **route** or **date**:
 1. `group_rides.version` increments
@@ -377,6 +384,8 @@ controller — **not** database columns.
 | `EMAIL_NOTIFICATIONS_ENABLED` | Enable email preference UI and delivery when mail is configured | `false` |
 | `EMAIL_DIGEST_DAILY_HOUR` / `EMAIL_DIGEST_WEEKLY_DAY` / `EMAIL_DIGEST_WEEKLY_HOUR` | Digest schedule; default daily 04:00 and Friday 04:00 | `4` / `friday` / `4` |
 | `EMAIL_DIGEST_TIMEZONE` | Timezone for digest scheduling | `APP_DEFAULT_TIMEZONE` |
+| `PUSH_NOTIFICATIONS_ENABLED` | Show push notification options on profiles and allow push delivery when VAPID is configured | `false` |
+| `VAPID_SUBJECT` / `VAPID_PUBLIC_KEY` / `VAPID_PRIVATE_KEY` | Web Push VAPID credentials (`php artisan webpush:vapid`) | empty |
 
 ## License
 

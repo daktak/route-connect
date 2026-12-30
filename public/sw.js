@@ -2,7 +2,7 @@
  * Conservative MPA strategy: network-first navigations, cache-first hashed build assets.
  * Bump CACHE_VERSION to force an update after changing precached assets.
  */
-const CACHE_VERSION = 'route-connect-v3';
+const CACHE_VERSION = 'route-connect-v4';
 const PRECACHE = [
   './offline.html',
   './manifest.webmanifest',
@@ -55,15 +55,31 @@ function isPrecachedAsset(requestUrl) {
 
 async function networkFirst(request) {
   try {
-    const response = await fetch(request);
-    return response;
+    return await fetch(request);
   } catch (error) {
-    const cached = await caches.match(request);
-    if (cached) return cached;
     if (request.mode === 'navigate') {
+      // On mobile, a transient network error during wake/resume can throw
+      // even when connectivity is available. Retry once before showing offline.
+      try {
+        return await fetch(request);
+      } catch (_) {
+        // fall through
+      }
+
+      // Some Android browsers reject navigate-mode Request objects in SW fetch().
+      try {
+        return await fetch(request.url, { credentials: 'include', cache: 'no-store' });
+      } catch (_) {
+        // fall through to offline fallback
+      }
+
+      const cached = await caches.match(request);
+      if (cached) return cached;
+
       const offline = await caches.match(new URL('./offline.html', self.registration.scope).toString());
       if (offline) return offline;
     }
+
     throw error;
   }
 }

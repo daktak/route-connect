@@ -56,7 +56,7 @@ class PwaAssetsTest extends TestCase
     {
         $sw = file_get_contents($this->publicPath('sw.js'));
 
-        $this->assertStringContainsString('route-connect-v1', $sw);
+        $this->assertMatchesRegularExpression("/const CACHE_VERSION = 'route-connect-v\\d+';/", $sw);
         $this->assertStringContainsString("self.addEventListener('install'", $sw);
         $this->assertStringContainsString("self.addEventListener('activate'", $sw);
         $this->assertStringContainsString("self.addEventListener('fetch'", $sw);

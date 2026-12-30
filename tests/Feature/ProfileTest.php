@@ -96,4 +96,63 @@ class ProfileTest extends TestCase
 
         $this->assertNotNull($user->fresh());
     }
+
+    public function test_push_notification_options_are_hidden_when_disabled(): void
+    {
+        config(['notifications.push_enabled' => false]);
+
+        $user = User::factory()->create();
+
+        $response = $this
+            ->actingAs($user)
+            ->get('/profile');
+
+        $response->assertOk();
+        $response->assertDontSee('Browser Push Notifications');
+        $response->assertDontSee('name="push_notifications"', false);
+    }
+
+    public function test_push_notification_options_are_shown_when_enabled_by_env(): void
+    {
+        config(['notifications.push_enabled' => true]);
+
+        $user = User::factory()->create();
+
+        $response = $this
+            ->actingAs($user)
+            ->get('/profile');
+
+        $response->assertOk();
+        $response->assertSee('Browser Push Notifications');
+        $response->assertSee('name="push_notifications"', false);
+    }
+
+    public function test_push_notification_settings_are_not_saved_when_disabled(): void
+    {
+        config(['notifications.push_enabled' => false]);
+
+        $user = User::factory()->create(['push_notifications' => false]);
+
+        $response = $this
+            ->actingAs($user)
+            ->patch('/profile', [
+                'name' => 'Test User',
+                'email' => $user->email,
+                'push_notifications' => true,
+                'push_categories_submitted' => true,
+                'push_categories' => ['ride_invitations'],
+            ]);
+
+        $response
+            ->assertSessionHasNoErrors()
+            ->assertRedirect('/profile');
+
+        $user->refresh();
+
+        $this->assertFalse($user->push_notifications);
+        $this->assertDatabaseMissing('user_push_notification_preferences', [
+            'user_id' => $user->id,
+            'category' => 'ride_invitations',
+        ]);
+    }
 }

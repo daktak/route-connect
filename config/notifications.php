@@ -34,7 +34,11 @@ return [
     ],
 
     'email_defaults' => [
+        'ride_changed' => true,
+        'ride_cancelled' => true,
+        'group_invitations' => true,
         'ride_invitations' => true,
+        'group_join_requests' => true,
     ],
 
     'push_defaults' => [

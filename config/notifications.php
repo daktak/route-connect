@@ -38,7 +38,17 @@ return [
     ],
 
     'push_defaults' => [
+        'route_comments' => true,
+        'ride_comments' => true,
+        'ride_joined' => true,
+        'ride_left' => true,
+        'ride_changed' => true,
+        'ride_cancelled' => true,
+        'ride_reminders' => true,
+        'group_invitations' => true,
         'ride_invitations' => true,
+        'group_join_requests' => true,
+        'group_join_request_updates' => true,
     ],
 
     'email_digest' => [

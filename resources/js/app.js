@@ -2581,6 +2581,20 @@ Alpine.data('gpxShare', (downloadUrl, filename) => ({
     error: '',
 
     init() {
+        // GPX file sharing is currently disabled on Android/Chromium PWAs because
+        // Chromium's Web Share allowlist does not permit .gpx (application/gpx+xml).
+        // canShare() may return true, but share() fails with NotAllowedError.
+        // Limit to Apple/WebKit platforms (which hand files to the OS share sheet)
+        // until Chromium permits GPX. See: https://crbug.com/ (file-type allowlist)
+        // and chromium src FILE_TYPES.md / ShareServiceImpl.java.
+        const ua = navigator.userAgent || '';
+        const isAppleMobile = /iPad|iPhone|iPod/.test(ua)
+            || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1); // iPadOS
+        const isMacSafari = /Macintosh/.test(ua) && /Safari/.test(ua) && !/(Chrome|Chromium|Edg|OPR|Firefox)\//.test(ua);
+        if (!isAppleMobile && !isMacSafari) {
+            return;
+        }
+
         this.isPwa = this.detectPwa();
         this.canShareFiles = this.detectFileShareSupport();
 
@@ -2604,7 +2618,7 @@ Alpine.data('gpxShare', (downloadUrl, filename) => ({
 
     detectFileShareSupport() {
         try {
-            const probe = new File(['gpx'], 'probe.txt', { type: 'text/plain' });
+            const probe = new File(['gpx'], 'probe.gpx', { type: 'application/gpx+xml' });
             return !!(navigator.canShare && navigator.canShare({ files: [probe] }));
         } catch (_) {
             return false;
@@ -2624,8 +2638,7 @@ Alpine.data('gpxShare', (downloadUrl, filename) => ({
                 .replace(/[^a-zA-Z0-9._\- ]+/g, '_')
                 .replace(/\s+/g, ' ')
                 .trim() || 'route.gpx';
-            const shareName = safeName.toLowerCase().endsWith('.txt') ? safeName : safeName + '.txt';
-            const file = new File([blob], shareName, { type: 'text/plain' });
+            const file = new File([blob], safeName, { type: 'application/gpx+xml' });
 
             if (navigator.canShare && navigator.canShare({ files: [file] })) {
                 this.file = file;

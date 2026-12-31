@@ -6,12 +6,16 @@
                 <div class="min-w-0">
                     <div class="flex items-start gap-3">
                         <h1 class="text-3xl font-bold text-gray-900 dark:text-gray-100 min-w-0">{{ $group->name }}</h1>
-                        <x-share-button
-                            class="shrink-0"
-                            :url="route('groups.show', $group)"
-                            :title="$group->name"
-                            :text="'Check out this group on Route Connect: ' . $group->name"
-                        />
+                        <div class="flex flex-col gap-2 shrink-0">
+                            <x-share-button
+                                :url="route('groups.show', $group)"
+                                :title="$group->name"
+                                :text="'Check out this group on Route Connect: ' . $group->name"
+                            />
+                            @if($isAdmin)
+                                <a href="{{ route('groups.edit', $group) }}" class="px-4 py-2 border border-gray-300 rounded-lg">Edit</a>
+                            @endif
+                        </div>
                     </div>
                     <p class="text-gray-600 dark:text-gray-400 mt-1">{{ $group->description }}</p>
                     @if($externalUrl = $group->externalUrlFor(auth()->user()))
@@ -25,7 +29,6 @@
                 @if($isAdmin)
                     <a href="{{ route('groups.members.index', $group) }}" class="px-4 py-2 border border-gray-300 rounded-lg">Members</a>
                     <a href="{{ route('groups.join-requests.index', $group) }}" class="px-4 py-2 border border-gray-300 rounded-lg">Join requests{{ $pendingJoinRequests ? ' ('.$pendingJoinRequests.')' : '' }}</a>
-                    <a href="{{ route('groups.edit', $group) }}" class="px-4 py-2 border border-gray-300 rounded-lg">Edit</a>
                 @endif
                 @if($isMember)
                     <form method="POST" action="{{ route('groups.leave', $group) }}" class="inline">

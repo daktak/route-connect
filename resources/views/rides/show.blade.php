@@ -4,12 +4,16 @@
             <div class="min-w-0">
                 <div class="flex items-start gap-3">
                     <h1 class="text-3xl font-bold text-gray-900 dark:text-gray-100 min-w-0">{{ $ride->title ?? $ride->route->name }}</h1>
-                    <x-share-button
-                        class="shrink-0"
-                        :url="route('rides.show', $ride)"
-                        :title="$ride->title ?? $ride->route->name"
-                        :text="'Join this ride on Route Connect: ' . ($ride->title ?? $ride->route->name) . ' — ' . $ride->ride_date->timezone($ride->timezoneName())->format('D, M j, Y g:i A')"
-                    />
+                    <div class="flex flex-col gap-2 shrink-0">
+                        <x-share-button
+                            :url="route('rides.show', $ride)"
+                            :title="$ride->title ?? $ride->route->name"
+                            :text="'Join this ride on Route Connect: ' . ($ride->title ?? $ride->route->name) . ' — ' . $ride->ride_date->timezone($ride->timezoneName())->format('D, M j, Y g:i A')"
+                        />
+                        @can('update', $ride)
+                            <a href="{{ route('rides.edit', $ride) }}" class="px-4 py-2 border border-gray-300 rounded-lg text-gray-700 dark:text-gray-300 font-medium hover:bg-gray-50 dark:bg-gray-900 transition-colors">Edit</a>
+                        @endcan
+                    </div>
                 </div>
                 <p class="text-gray-600 dark:text-gray-400 mt-1">
                     {{ $ride->ride_date->timezone($ride->timezoneName())->format('l, F j, Y \a\t g:i A') }}
@@ -30,11 +34,6 @@
             </div>
             <div class="flex items-center gap-2 shrink-0">
                 <span class="ride-status {{ $ride->status }}">{{ ucfirst($ride->status) }}</span>
-                @auth
-                    @can('update', $ride)
-                        <a href="{{ route('rides.edit', $ride) }}" class="px-4 py-2 border border-gray-300 rounded-lg text-gray-700 dark:text-gray-300 font-medium hover:bg-gray-50 dark:bg-gray-900 transition-colors">Edit</a>
-                    @endcan
-                @endauth
             </div>
         </div>
     </x-slot>

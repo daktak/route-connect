@@ -1,25 +1,26 @@
 <x-app-layout>
     <x-slot name="header">
         <div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
-            <div>
-                <h1 class="text-3xl font-bold text-gray-900 dark:text-gray-100">{{ $route->name }}</h1>
+            <div class="min-w-0">
+                <div class="flex items-start gap-3">
+                    <h1 class="text-3xl font-bold text-gray-900 dark:text-gray-100 min-w-0">{{ $route->name }}</h1>
+                    <x-share-button
+                        class="shrink-0"
+                        :url="route('routes.show', $route)"
+                        :title="$route->name"
+                        :text="'Check out this route on Route Connect: ' . $route->name . ' (' . $route->distance_km . ' km, ' . $route->elevation_gain_m . ' m elevation)'"
+                    />
+                </div>
                 <p class="text-gray-600 dark:text-gray-400 mt-1">by <a href="#" class="font-medium hover:underline">{{ $route->user->name }}</a> • {{ $route->created_at->diffForHumans() }}</p>
                 @if($route->group)
                     <p class="text-gray-600 dark:text-gray-400 mt-1">Group: <a href="{{ route('groups.show', $route->group) }}" class="font-medium hover:underline">{{ $route->group->name }}</a></p>
                 @endif
             </div>
-            <div class="flex items-center gap-2">
-                <x-share-button
-                    :url="route('routes.show', $route)"
-                    :title="$route->name"
-                    :text="'Check out this route on Route Connect: ' . $route->name . ' (' . $route->distance_km . ' km, ' . $route->elevation_gain_m . ' m elevation)'"
-                />
-                @auth
-                    @can('update', $route)
-                        <a href="{{ route('routes.edit', $route) }}" class="border border-gray-300 text-gray-700 dark:text-gray-300 px-4 py-2 rounded-lg hover:bg-gray-50 dark:bg-gray-900 transition-colors">Edit</a>
-                    @endcan
-                @endauth
-            </div>
+            @can('update', $route)
+                <div class="flex items-center gap-2 shrink-0">
+                    <a href="{{ route('routes.edit', $route) }}" class="border border-gray-300 text-gray-700 dark:text-gray-300 px-4 py-2 rounded-lg hover:bg-gray-50 dark:bg-gray-900 transition-colors">Edit</a>
+                </div>
+            @endcan
         </div>
     </x-slot>
 

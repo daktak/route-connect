@@ -1,10 +1,18 @@
 <x-app-layout>
     <x-slot name="header">
         <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-            <div class="flex items-center gap-4">
+            <div class="flex items-center gap-4 min-w-0">
                 @include('groups.partials.logo', ['group' => $group, 'size' => 'w-20 h-20'])
-                <div>
-                    <h1 class="text-3xl font-bold text-gray-900 dark:text-gray-100">{{ $group->name }}</h1>
+                <div class="min-w-0">
+                    <div class="flex items-start gap-3">
+                        <h1 class="text-3xl font-bold text-gray-900 dark:text-gray-100 min-w-0">{{ $group->name }}</h1>
+                        <x-share-button
+                            class="shrink-0"
+                            :url="route('groups.show', $group)"
+                            :title="$group->name"
+                            :text="'Check out this group on Route Connect: ' . $group->name"
+                        />
+                    </div>
                     <p class="text-gray-600 dark:text-gray-400 mt-1">{{ $group->description }}</p>
                     @if($externalUrl = $group->externalUrlFor(auth()->user()))
                         <a href="{{ $externalUrl }}" target="_blank" rel="noopener noreferrer" class="inline-block mt-2 text-sm text-primary hover:underline">
@@ -14,11 +22,6 @@
                 </div>
             </div>
             <div class="flex gap-2">
-                <x-share-button
-                    :url="route('groups.show', $group)"
-                    :title="$group->name"
-                    :text="'Check out this group on Route Connect: ' . $group->name"
-                />
                 @if($isAdmin)
                     <a href="{{ route('groups.members.index', $group) }}" class="px-4 py-2 border border-gray-300 rounded-lg">Members</a>
                     <a href="{{ route('groups.join-requests.index', $group) }}" class="px-4 py-2 border border-gray-300 rounded-lg">Join requests{{ $pendingJoinRequests ? ' ('.$pendingJoinRequests.')' : '' }}</a>

@@ -1,8 +1,16 @@
 <x-app-layout>
     <x-slot name="header">
         <div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
-            <div>
-                <h1 class="text-3xl font-bold text-gray-900 dark:text-gray-100">{{ $ride->title ?? $ride->route->name }}</h1>
+            <div class="min-w-0">
+                <div class="flex items-start gap-3">
+                    <h1 class="text-3xl font-bold text-gray-900 dark:text-gray-100 min-w-0">{{ $ride->title ?? $ride->route->name }}</h1>
+                    <x-share-button
+                        class="shrink-0"
+                        :url="route('rides.show', $ride)"
+                        :title="$ride->title ?? $ride->route->name"
+                        :text="'Join this ride on Route Connect: ' . ($ride->title ?? $ride->route->name) . ' — ' . $ride->ride_date->timezone($ride->timezoneName())->format('D, M j, Y g:i A')"
+                    />
+                </div>
                 <p class="text-gray-600 dark:text-gray-400 mt-1">
                     {{ $ride->ride_date->timezone($ride->timezoneName())->format('l, F j, Y \a\t g:i A') }}
                     @if($ride->meeting_point_name)
@@ -20,12 +28,7 @@
                     </p>
                 @endif
             </div>
-            <div class="flex items-center gap-2">
-                <x-share-button
-                    :url="route('rides.show', $ride)"
-                    :title="$ride->title ?? $ride->route->name"
-                    :text="'Join this ride on Route Connect: ' . ($ride->title ?? $ride->route->name) . ' — ' . $ride->ride_date->timezone($ride->timezoneName())->format('D, M j, Y g:i A')"
-                />
+            <div class="flex items-center gap-2 shrink-0">
                 <span class="ride-status {{ $ride->status }}">{{ ucfirst($ride->status) }}</span>
                 @auth
                     @can('update', $ride)

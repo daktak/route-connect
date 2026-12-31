@@ -2570,6 +2570,138 @@ Alpine.data('shareLink', (payload = {}) => ({
     },
 }));
 
+Alpine.data('gpxShare', (downloadUrl, filename) => ({
+    downloadUrl,
+    filename,
+    canShareFiles: false,
+    sharing: false,
+    ready: false,
+    file: null,
+    isPwa: false,
+    error: '',
+
+    init() {
+        // GPX file sharing is currently disabled on Android/Chromium PWAs because
+        // Chromium's Web Share allowlist does not permit .gpx (application/gpx+xml).
+        // canShare() may return true, but share() fails with NotAllowedError.
+        // Limit to Apple/WebKit platforms (which hand files to the OS share sheet)
+        // until Chromium permits GPX. See: https://crbug.com/ (file-type allowlist)
+        // and chromium src FILE_TYPES.md / ShareServiceImpl.java.
+        const ua = navigator.userAgent || '';
+        const isAppleMobile = /iPad|iPhone|iPod/.test(ua)
+            || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1); // iPadOS
+        const isMacSafari = /Macintosh/.test(ua) && /Safari/.test(ua) && !/(Chrome|Chromium|Edg|OPR|Firefox)\//.test(ua);
+        if (!isAppleMobile && !isMacSafari) {
+            return;
+        }
+
+        this.isPwa = this.detectPwa();
+        this.canShareFiles = this.detectFileShareSupport();
+
+        if (!this.isPwa || !this.canShareFiles) {
+            return;
+        }
+
+        this.loadFile();
+    },
+
+    detectPwa() {
+        if (typeof window === 'undefined') return false;
+
+        const modes = ['standalone', 'fullscreen', 'minimal-ui'];
+        if (window.matchMedia && modes.some((mode) => window.matchMedia(`(display-mode: ${mode})`).matches)) {
+            return true;
+        }
+
+        return !!(window.navigator && window.navigator.standalone === true);
+    },
+
+    detectFileShareSupport() {
+        try {
+            const probe = new File(['gpx'], 'probe.gpx', { type: 'application/gpx+xml' });
+            return !!(navigator.canShare && navigator.canShare({ files: [probe] }));
+        } catch (_) {
+            return false;
+        }
+    },
+
+    async loadFile() {
+        try {
+            const response = await fetch(this.downloadUrl, { credentials: 'same-origin' });
+            if (!response.ok) {
+                console.warn('GPX preload failed', { url: this.downloadUrl, status: response.status });
+                return;
+            }
+
+            const blob = await response.blob();
+            const safeName = String(this.filename || 'route.gpx')
+                .replace(/[^a-zA-Z0-9._\- ]+/g, '_')
+                .replace(/\s+/g, ' ')
+                .trim() || 'route.gpx';
+            const file = new File([blob], safeName, { type: 'application/gpx+xml' });
+
+            if (navigator.canShare && navigator.canShare({ files: [file] })) {
+                this.file = file;
+                this.ready = true;
+                console.info('GPX ready for sharing', {
+                    url: this.downloadUrl,
+                    name: file.name,
+                    size: file.size,
+                    type: file.type,
+                    secureContext: window.isSecureContext,
+                });
+            } else {
+                console.warn('GPX downloaded but file sharing is not supported for this file', {
+                    url: this.downloadUrl,
+                    name: file.name,
+                    size: file.size,
+                    type: file.type,
+                    secureContext: window.isSecureContext,
+                });
+            }
+        } catch (error) {
+            console.warn('GPX preload failed', { url: this.downloadUrl, error });
+        }
+    },
+
+    async share() {
+        if (!this.ready || !this.file || this.sharing) {
+            return;
+        }
+
+        this.sharing = true;
+        this.error = '';
+        try {
+            console.info('Sharing GPX', {
+                url: this.downloadUrl,
+                name: this.file.name,
+                size: this.file.size,
+                type: this.file.type,
+                secureContext: window.isSecureContext,
+            });
+            await navigator.share({ files: [this.file], title: this.filename || this.file.name });
+        } catch (error) {
+            if (error && error.name === 'AbortError') {
+                return;
+            }
+            console.error('GPX share failed:', {
+                error,
+                name: error?.name,
+                message: error?.message,
+                url: this.downloadUrl,
+                fileName: this.file?.name,
+                fileSize: this.file?.size,
+                fileType: this.file?.type,
+                secureContext: window.isSecureContext,
+            });
+            const name = error?.name ? `${error.name}: ` : '';
+            this.error = `${name}${error?.message || String(error)}`;
+        } finally {
+            this.sharing = false;
+        }
+    },
+}));
+
 Alpine.start();
 
 if (import.meta.env.PROD && 'serviceWorker' in navigator) {

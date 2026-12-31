@@ -2572,6 +2572,7 @@ Alpine.data('shareLink', (payload = {}) => ({
 
 Alpine.data('gpxShare', (downloadUrl, filename) => ({
     downloadUrl,
+    filename,
     canShareFiles: false,
     sharing: false,
     ready: false,
@@ -2603,7 +2604,7 @@ Alpine.data('gpxShare', (downloadUrl, filename) => ({
 
     detectFileShareSupport() {
         try {
-            const probe = new File(['gpx'], 'probe.gpx', { type: 'application/gpx+xml' });
+            const probe = new File(['gpx'], 'probe.txt', { type: 'text/plain' });
             return !!(navigator.canShare && navigator.canShare({ files: [probe] }));
         } catch (_) {
             return false;
@@ -2619,11 +2620,12 @@ Alpine.data('gpxShare', (downloadUrl, filename) => ({
             }
 
             const blob = await response.blob();
-            const safeName = String(filename || 'route.gpx')
+            const safeName = String(this.filename || 'route.gpx')
                 .replace(/[^a-zA-Z0-9._\- ]+/g, '_')
                 .replace(/\s+/g, ' ')
                 .trim() || 'route.gpx';
-            const file = new File([blob], safeName, { type: 'application/gpx+xml' });
+            const shareName = safeName.toLowerCase().endsWith('.txt') ? safeName : safeName + '.txt';
+            const file = new File([blob], shareName, { type: 'text/plain' });
 
             if (navigator.canShare && navigator.canShare({ files: [file] })) {
                 this.file = file;
@@ -2664,7 +2666,7 @@ Alpine.data('gpxShare', (downloadUrl, filename) => ({
                 type: this.file.type,
                 secureContext: window.isSecureContext,
             });
-            await navigator.share({ files: [this.file], title: this.file.name });
+            await navigator.share({ files: [this.file], title: this.filename || this.file.name });
         } catch (error) {
             if (error && error.name === 'AbortError') {
                 return;

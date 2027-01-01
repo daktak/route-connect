@@ -21,7 +21,19 @@
       "files": [
         {
           "name": "gpx_file",
-          "accept": [".gpx", "application/gpx+xml", "application/octet-stream", "application/xml", "text/xml", "text/gpx"]
+          "accept": [
+            ".gpx",
+            ".GPX",
+            "application/gpx+xml",
+            "application/gpx",
+            "application/x-gpx+xml",
+            "application/x-gpx",
+            "application/octet-stream",
+            "application/xml",
+            "text/xml",
+            "text/gpx",
+            "text/plain"
+          ]
         }
       ]
     }

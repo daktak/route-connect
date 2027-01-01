@@ -178,6 +178,13 @@
                     </dl>
                 </div>
 
+                @php
+                    $singleRideRoute = $ride->routeOptions->count() === 1 ? $ride->routeOptions->first()?->route : null;
+                @endphp
+                @if($singleRideRoute)
+                    <x-route-gpx-card :route="$singleRideRoute" />
+                @endif
+
                 @if($ride->hasVoting())
                     @php
                         $voteCounts = $ride->voteCounts();

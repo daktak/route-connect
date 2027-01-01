@@ -112,16 +112,18 @@
             <div class="flex items-center gap-2">
                 <a href="{{ route('rides.show', $ride) }}" class="text-sm text-primary hover:underline font-medium">View Details</a>
 
-                @auth
-                    @php
-                        $attendee = $ride->attendees()->where('user_id', auth()->id())->where('ride_version', $ride->version)->first();
-                    @endphp
-                    <div x-data="rideJoin({{ $ride->id }}, {{ auth()->id() }}, {{ Js::from($attendee->status ?? null) }}, {{ $ride->version }})">
-                        <button @click="toggle()" :disabled="loading" :class="buttonClass + ' px-4 py-2 rounded-lg text-sm font-medium text-white transition-colors'" x-text="buttonText"></button>
-                    </div>
-                @else
-                    <a href="{{ route('login') }}" class="px-4 py-2 bg-primary text-white rounded-lg text-sm font-medium hover:bg-primary-hover transition-colors">Log in to join</a>
-                @endauth
+                @if(! $ride->isCompleted())
+                    @auth
+                        @php
+                            $attendee = $ride->attendees()->where('user_id', auth()->id())->where('ride_version', $ride->version)->first();
+                        @endphp
+                        <div x-data="rideJoin({{ $ride->id }}, {{ auth()->id() }}, {{ Js::from($attendee->status ?? null) }}, {{ $ride->version }})">
+                            <button @click="toggle()" :disabled="loading" :class="buttonClass + ' px-4 py-2 rounded-lg text-sm font-medium text-white transition-colors'" x-text="buttonText"></button>
+                        </div>
+                    @else
+                        <a href="{{ route('login') }}" class="px-4 py-2 bg-primary text-white rounded-lg text-sm font-medium hover:bg-primary-hover transition-colors">Log in to join</a>
+                    @endauth
+                @endif
             </div>
         </div>
     </div>

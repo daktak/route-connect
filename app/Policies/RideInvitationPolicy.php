@@ -27,7 +27,9 @@ class RideInvitationPolicy
 
     public function create(User $user, GroupRide $ride): bool
     {
-        return $ride->visibility === 'invite_only' && $this->manage($user, $ride);
+        return ! $ride->isCompleted()
+            && $ride->visibility === 'invite_only'
+            && $this->manage($user, $ride);
     }
 
     public function accept(User $user, RideInvitation $invitation): bool
@@ -43,6 +45,10 @@ class RideInvitationPolicy
     private function canRespond(User $user, RideInvitation $invitation): bool
     {
         if (! $invitation->matchesUser($user) || ! $invitation->isPending()) {
+            return false;
+        }
+
+        if ($invitation->ride?->isCompleted()) {
             return false;
         }
 

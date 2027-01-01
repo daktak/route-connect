@@ -48,6 +48,10 @@ class RidePolicy
 
     public function update(User $user, GroupRide $ride): bool
     {
+        if ($ride->isCompleted()) {
+            return $user->isAdmin() || $ride->organizer_id === $user->id;
+        }
+
         if ($ride->organizer_id === $user->id || $user->isAdmin() || $user->hasPermission('group_ride.update')) {
             return true;
         }
@@ -60,6 +64,10 @@ class RidePolicy
 
     public function delete(User $user, GroupRide $ride): bool
     {
+        if ($ride->isCompleted()) {
+            return $user->isAdmin();
+        }
+
         if ($ride->organizer_id === $user->id || $user->isAdmin() || $user->hasPermission('group_ride.delete')) {
             return true;
         }
@@ -87,7 +95,7 @@ class RidePolicy
 
     public function leave(User $user, GroupRide $ride): bool
     {
-        return true;
+        return ! $ride->isCompleted();
     }
 
     public function comment(User $user, GroupRide $ride): bool

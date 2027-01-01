@@ -13,6 +13,10 @@ class NotifyRideLeft
     public function handle(RideLeft $event): void
     {
         $ride = $event->ride;
+        if ($ride->isCompleted()) {
+            return;
+        }
+
         $ride->loadMissing('route', 'organizer');
 
         if ($ride->organizer_id !== $event->attendee->id && $ride->organizer) {

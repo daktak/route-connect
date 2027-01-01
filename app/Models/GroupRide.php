@@ -235,6 +235,18 @@ class GroupRide extends Model
         return 'https://www.google.com/maps/search/?api=1&query='.rawurlencode("{$lat},{$lng}");
     }
 
+    public function isCompleted(): bool
+    {
+        return $this->status === 'completed';
+    }
+
+    public function hasPassedCompletionTime(): bool
+    {
+        $durationMinutes = max(0, (int) ($this->leadingRoute()?->estimated_time_min ?? 0));
+
+        return $this->ride_date->copy()->addMinutes($durationMinutes)->lessThanOrEqualTo(now());
+    }
+
     public function getIsPastAttribute(): bool
     {
         return $this->ride_date->isPast();

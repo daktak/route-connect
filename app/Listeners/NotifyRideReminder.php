@@ -14,6 +14,10 @@ class NotifyRideReminder
 
     public function handle(RideReminder $event): void
     {
+        if ($event->ride->isCompleted()) {
+            return;
+        }
+
         foreach ($event->users as $user) {
             $user->notify(new RideReminderNotification($event->ride));
         }

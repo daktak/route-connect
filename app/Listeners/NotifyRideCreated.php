@@ -14,6 +14,10 @@ class NotifyRideCreated
     public function handle(RideCreated $event): void
     {
         $ride = $event->ride;
+        if ($ride->isCompleted()) {
+            return;
+        }
+
         $ride->loadMissing('route');
 
         $routeName = $ride->route?->name ?: $this->rideName($ride);

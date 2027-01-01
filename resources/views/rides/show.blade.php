@@ -267,7 +267,7 @@
                         <h3 class="text-lg font-semibold text-gray-900 dark:text-gray-100">Attendees ({{ $ride->attendees_count }}{{ $ride->max_participants ? ' / ' . $ride->max_participants : '' }})</h3>
                         @auth
                             <div class="flex flex-col items-stretch sm:items-end gap-2">
-                                @if($isAttendee && $ride->status !== 'cancelled')
+                                @if($isAttendee && $ride->status !== 'cancelled' && ! $ride->isCompleted())
                                     @php
                                         $calendarTitle = $ride->title ?? $ride->leadingRoute()?->name ?? $ride->route?->name ?? 'Ride';
                                         $calendarFilename = (\Illuminate\Support\Str::slug($calendarTitle) ?: 'ride').'-'.$ride->id.'.ics';
@@ -310,25 +310,31 @@
                                         </a>
                                     </div>
                                 @endif
-                                <div x-data="rideJoin({{ $ride->id }}, {{ auth()->id() }}, {{ Js::from($myAttendee->status ?? null) }}, {{ $ride->version }}, {{ Js::from([
-                                    'startMeetingPointId' => $myAttendee?->start_meeting_point_id,
-                                    'meetingPoints' => $meetingPoints->map(fn ($mp) => ['id' => $mp['id'], 'label' => $mp['label'], 'time_label' => $mp['time_label']])->values(),
-                                    'multipleMeetingPoints' => $ride->hasMultipleMeetingPoints(),
-                                ]) }})" class="space-y-2">
-                                    <div x-show="multipleMeetingPoints" x-cloak class="w-full">
-                                        <label class="block text-xs font-medium text-gray-500 dark:text-gray-400 mb-1">Starting meeting point</label>
-                                        <select x-model="startMeetingPointId" @change="updateStartMeetingPoint()" class="w-full px-2 py-1 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-primary focus:border-transparent dark:bg-gray-800 dark:border-gray-600 dark:text-gray-200">
-                                            <option value="">{{ $meetingPoints[0]['label'] ?? 'Ride start' }}</option>
-                                            @foreach($ride->meetingPoints as $point)
-                                                <option value="{{ $point->id }}">{{ $point->name ?: 'Meeting point ' . $loop->iteration }}{{ $point->meeting_time ? ' • ' . \Carbon\Carbon::parse($point->meeting_time)->format('g:i A') : '' }}</option>
-                                            @endforeach
-                                        </select>
+                                @if(! $ride->isCompleted())
+                                    <div x-data="rideJoin({{ $ride->id }}, {{ auth()->id() }}, {{ Js::from($myAttendee->status ?? null) }}, {{ $ride->version }}, {{ Js::from([
+                                        'startMeetingPointId' => $myAttendee?->start_meeting_point_id,
+                                        'meetingPoints' => $meetingPoints->map(fn ($mp) => ['id' => $mp['id'], 'label' => $mp['label'], 'time_label' => $mp['time_label']])->values(),
+                                        'multipleMeetingPoints' => $ride->hasMultipleMeetingPoints(),
+                                    ]) }})" class="space-y-2">
+                                        <div x-show="multipleMeetingPoints" x-cloak class="w-full">
+                                            <label class="block text-xs font-medium text-gray-500 dark:text-gray-400 mb-1">Starting meeting point</label>
+                                            <select x-model="startMeetingPointId" @change="updateStartMeetingPoint()" class="w-full px-2 py-1 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-primary focus:border-transparent dark:bg-gray-800 dark:border-gray-600 dark:text-gray-200">
+                                                <option value="">{{ $meetingPoints[0]['label'] ?? 'Ride start' }}</option>
+                                                @foreach($ride->meetingPoints as $point)
+                                                    <option value="{{ $point->id }}">{{ $point->name ?: 'Meeting point ' . $loop->iteration }}{{ $point->meeting_time ? ' • ' . \Carbon\Carbon::parse($point->meeting_time)->format('g:i A') : '' }}</option>
+                                                @endforeach
+                                            </select>
+                                        </div>
+                                        <button @click="toggle()" :disabled="loading" :class="buttonClass + ' px-4 py-2 rounded-lg text-sm font-medium text-white transition-colors'" x-text="buttonText"></button>
                                     </div>
-                                    <button @click="toggle()" :disabled="loading" :class="buttonClass + ' px-4 py-2 rounded-lg text-sm font-medium text-white transition-colors'" x-text="buttonText"></button>
-                                </div>
+                                @else
+                                    <p class="text-sm text-gray-500 dark:text-gray-400">This ride is completed.</p>
+                                @endif
                             </div>
                         @else
-                            <a href="{{ route('login') }}" class="px-4 py-2 bg-primary text-white rounded-lg text-sm font-medium hover:bg-primary-hover transition-colors">Log in to join</a>
+                            @unless($ride->isCompleted())
+                                <a href="{{ route('login') }}" class="px-4 py-2 bg-primary text-white rounded-lg text-sm font-medium hover:bg-primary-hover transition-colors">Log in to join</a>
+                            @endunless
                         @endauth
                     </div>
 

@@ -15,6 +15,10 @@ class NotifyRideCancelled
     public function handle(RideCancelled $event): void
     {
         $ride = $event->ride;
+        if ($ride->isCompleted()) {
+            return;
+        }
+
         $ride->loadMissing('route');
 
         foreach ($event->attendees as $attendee) {

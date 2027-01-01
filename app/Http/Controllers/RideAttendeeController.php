@@ -94,6 +94,8 @@ class RideAttendeeController extends Controller
 
     public function leave(Request $request, GroupRide $ride)
     {
+        $this->authorize('leave', $ride);
+
         $attendee = $ride->attendees()
             ->where('user_id', Auth::id())
             ->where('ride_version', $ride->version)
@@ -134,6 +136,13 @@ class RideAttendeeController extends Controller
 
     public function updateStartMeetingPoint(Request $request, GroupRide $ride)
     {
+        if ($ride->isCompleted()) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Attendance cannot be changed for a completed ride.',
+            ], 422);
+        }
+
         $request->validate([
             'start_meeting_point_id' => 'nullable|integer',
         ]);

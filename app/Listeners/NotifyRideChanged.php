@@ -15,6 +15,10 @@ class NotifyRideChanged
     public function handle(RideChanged $event): void
     {
         $ride = $event->ride;
+        if ($ride->isCompleted()) {
+            return;
+        }
+
         $ride->loadMissing('route');
 
         foreach ($event->attendees as $attendee) {

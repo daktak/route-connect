@@ -22,9 +22,7 @@ class MarkPastRidesCompleted extends Command
             ->get();
 
         $ids = $rides
-            ->filter(fn (GroupRide $ride) => $ride->ride_date->copy()
-                ->addMinutes(max(0, (int) ($ride->leadingRoute()?->estimated_time_min ?? 0)))
-                ->lessThanOrEqualTo($now))
+            ->filter(fn (GroupRide $ride) => $ride->hasPassedCompletionTime())
             ->modelKeys();
 
         $count = count($ids);

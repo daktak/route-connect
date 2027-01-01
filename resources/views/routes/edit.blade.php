@@ -47,6 +47,12 @@
                         <input type="number" name="estimated_time_min" value="{{ old('estimated_time_min', $route->estimated_time_min) }}" min="1" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent">
                     </div>
 
+                    <div class="md:col-span-2">
+                        <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">External route URL (optional)</label>
+                        <input type="url" name="external_url" value="{{ old('external_url', $route->external_url) }}" placeholder="https://www.komoot.com/route/..." class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent">
+                        <p class="mt-1 text-sm text-gray-500">Link to this route on Komoot, Strava, RideWithGPS, etc.</p>
+                    </div>
+
                     <div x-data="{ visibility: '{{ old('visibility', $route->visibility === 'group' ? 'group' : 'public') }}' }">
                         <div>
                             <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Visibility</label>
@@ -130,6 +136,19 @@
                         </div>
                         <div class="flex flex-col items-end gap-2">
                             <div class="flex items-center gap-4">
+                                @if($route->external_url)
+                                    @php
+                                        $host = strtolower((string) parse_url($route->external_url, PHP_URL_HOST));
+                                        $externalLabel = match (true) {
+                                            str_contains($host, 'komoot') => 'Komoot',
+                                            str_contains($host, 'strava') => 'Strava',
+                                            str_contains($host, 'ridewithgps') => 'RideWithGPS',
+                                            str_contains($host, 'garmin') => 'Garmin',
+                                            default => 'External link',
+                                        };
+                                    @endphp
+                                    <a href="{{ $route->external_url }}" target="_blank" rel="noopener noreferrer" class="text-primary hover:underline text-sm font-medium">{{ $externalLabel }}</a>
+                                @endif
                                 <button type="button" x-show="ready" x-cloak @click="share()" :disabled="sharing" :aria-busy="sharing" class="text-primary hover:underline text-sm font-medium disabled:opacity-60 disabled:cursor-wait" x-text="sharing ? 'Sharing…' : 'Share'">Share</button>
                                 <a href="{{ route('routes.download', $route) }}" class="text-primary hover:underline text-sm font-medium">Download</a>
                             </div>

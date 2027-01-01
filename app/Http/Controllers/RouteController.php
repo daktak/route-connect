@@ -211,6 +211,7 @@ class RouteController extends Controller
             'is_public' => 'boolean',
             'visibility' => ['nullable', Rule::in(['public', 'private', 'group'])],
             'group_id' => 'nullable|integer|exists:groups,id',
+            'external_url' => ['nullable', 'url:http,https', 'max:2048'],
             'features' => 'nullable|array',
             'features.*' => 'string',
             'custom_feature' => 'nullable|string',
@@ -259,6 +260,7 @@ class RouteController extends Controller
                 'visibility' => $this->visibilityFromRequest($request),
                 'group_id' => $request->filled('group_id') ? $request->integer('group_id') : null,
                 'gpx_file_path' => $path,
+                'external_url' => $request->filled('external_url') ? $request->input('external_url') : null,
             ]);
 
             $this->storeGeometry($route, $parsed['geometry']);
@@ -361,6 +363,7 @@ class RouteController extends Controller
             'is_public' => 'boolean',
             'visibility' => ['nullable', Rule::in(['public', 'private', 'group'])],
             'group_id' => 'nullable|integer|exists:groups,id',
+            'external_url' => ['nullable', 'url:http,https', 'max:2048'],
             'features' => 'nullable|array',
             'features.*' => 'string',
             'custom_feature' => 'nullable|string',
@@ -376,6 +379,7 @@ class RouteController extends Controller
             'is_public' => $visibility === 'public',
             'visibility' => $visibility,
             'group_id' => $request->filled('group_id') ? $request->integer('group_id') : $route->group_id,
+            'external_url' => $request->filled('external_url') ? $request->input('external_url') : null,
         ]);
 
         $this->syncFeatures($route, $request->features ?? []);

@@ -24,6 +24,7 @@ class Route extends Model
         'difficulty',
         'is_public',
         'gpx_file_path',
+        'external_url',
         'group_id',
         'visibility',
     ];

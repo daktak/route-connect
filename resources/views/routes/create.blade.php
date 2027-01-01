@@ -65,6 +65,11 @@
                             <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Estimated Time (minutes)</label>
                             <input type="number" name="estimated_time_min" x-model="preview.estimated_time_min" min="1" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent">
                         </div>
+                        <div class="md:col-span-2">
+                            <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">External route URL (optional)</label>
+                            <input type="url" name="external_url" value="{{ old('external_url') }}" placeholder="https://www.komoot.com/route/..." class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent">
+                            <p class="mt-1 text-sm text-gray-500">Link to this route on Komoot, Strava, RideWithGPS, etc.</p>
+                        </div>
                         <div class="md:col-span-2" x-data="{ visibility: 'public' }">
                             <div>
                                 <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Visibility</label>

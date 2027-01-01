@@ -2,7 +2,8 @@
  * Conservative MPA strategy: network-first navigations, cache-first hashed build assets.
  * Bump CACHE_VERSION to force an update after changing precached assets.
  */
-const CACHE_VERSION = 'route-connect-v4';
+const CACHE_VERSION = 'route-connect-v5';
+const SHARE_CACHE = 'route-connect-share-target';
 const PRECACHE = [
   './offline.html',
   './manifest.webmanifest',
@@ -12,6 +13,18 @@ const PRECACHE = [
   './icons/icon-maskable-512.png',
   './icons/apple-touch-icon.png',
 ];
+
+function scopePathname() {
+  return new URL(self.registration.scope).pathname.replace(/\/?$/, '/');
+}
+
+function shareFileKey() {
+  return new URL('./__share-target/shared-gpx', self.registration.scope).toString();
+}
+
+function isShareTargetAction(url) {
+  return url.pathname === scopePathname() + 'share-target/routes';
+}
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
@@ -25,7 +38,11 @@ self.addEventListener('install', (event) => {
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys().then((keys) =>
-      Promise.all(keys.filter((key) => key !== CACHE_VERSION).map((key) => caches.delete(key)))
+      Promise.all(
+        keys
+          .filter((key) => key !== CACHE_VERSION && key !== SHARE_CACHE)
+          .map((key) => caches.delete(key))
+      )
     )
   );
   self.clients.claim();
@@ -95,11 +112,41 @@ async function cacheFirst(request) {
   return response;
 }
 
+async function handleShareTarget(request) {
+  const redirectUrl = new URL('./routes/create?shared=gpx', self.registration.scope).toString();
+
+  try {
+    const formData = await request.formData();
+    const files = formData.getAll('gpx_file').filter((value) => value && typeof value === 'object' && typeof value.size === 'number' && value.size > 0);
+    const file = files.find((value) => typeof value.name === 'string' && value.name.toLowerCase().endsWith('.gpx')) || files[0];
+
+    if (file) {
+      const cache = await caches.open(SHARE_CACHE);
+      const headers = new Headers({
+        'Content-Type': file.type || 'application/octet-stream',
+        'X-Share-Filename': encodeURIComponent(file.name || 'shared.gpx'),
+      });
+      await cache.put(shareFileKey(), new Response(file, { headers }));
+    }
+  } catch (_) {
+    // Fall through to redirect; create page handles a missing shared file.
+  }
+
+  return Response.redirect(redirectUrl, 303);
+}
+
 self.addEventListener('fetch', (event) => {
   const { request } = event;
-  if (request.method !== 'GET') return;
-
   const url = new URL(request.url);
+
+  if (request.method === 'POST') {
+    if (isSameOrigin(url) && isShareTargetAction(url)) {
+      event.respondWith(handleShareTarget(request));
+    }
+    return;
+  }
+
+  if (request.method !== 'GET') return;
   if (!isSameOrigin(url)) return;
 
   if (request.mode === 'navigate') {

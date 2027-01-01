@@ -151,6 +151,11 @@ Route::middleware('auth')->group(function () {
     Route::delete('/push-subscriptions', [PushSubscriptionController::class, 'destroy'])->name('push-subscriptions.destroy')->middleware('throttle:30,1');
 });
 
+// PWA Web Share Target fallback (primary handling is in the service worker)
+Route::post('/share-target/routes', function () {
+    return redirect()->route('routes.create');
+})->name('share-target.routes');
+
 // GPX API
 Route::post('/api/routes/parse-gpx', [GpxController::class, 'parse'])->name('api.routes.parse-gpx');
 

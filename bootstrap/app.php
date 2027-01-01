@@ -18,6 +18,7 @@ return Application::configure(basePath: dirname(__DIR__))
         ]);
         $middleware->validateCsrfTokens(except: [
             'push-subscriptions',
+            'share-target/routes',
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

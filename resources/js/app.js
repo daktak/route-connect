@@ -1935,6 +1935,58 @@ Alpine.data('gpxUpload', () => ({
     fullPoints: [],
     fullGeometry: null,
 
+    init() {
+        this.$nextTick(() => {
+            this.consumeSharedFile();
+        });
+    },
+
+    async consumeSharedFile() {
+        const params = new URLSearchParams(window.location.search);
+        if (params.get('shared') !== 'gpx') return;
+
+        params.delete('shared');
+        const nextQuery = params.toString();
+        const cleanUrl = `${window.location.pathname}${nextQuery ? `?${nextQuery}` : ''}${window.location.hash}`;
+        window.history.replaceState({}, '', cleanUrl);
+
+        if (!('caches' in window)) return;
+
+        try {
+            const cache = await caches.open('route-connect-share-target');
+            const key = new URL(`${appBaseUrl}/__share-target/shared-gpx`, window.location.origin).toString();
+            const response = await cache.match(key);
+            if (!response) return;
+
+            await cache.delete(key);
+
+            const blob = await response.blob();
+            const nameHeader = response.headers.get('X-Share-Filename');
+            let fileName = nameHeader ? decodeURIComponent(nameHeader) : 'shared.gpx';
+            if (!fileName.toLowerCase().endsWith('.gpx')) {
+                fileName = `${fileName.replace(/\.[^.]+$/, '') || 'shared'}.gpx`;
+            }
+            const sharedFile = new File([blob], fileName, { type: blob.type || 'application/gpx+xml' });
+
+            await this.parseFile(sharedFile);
+        } catch (e) {
+            console.error('Failed to load shared GPX file:', e);
+            this.error = 'Could not load the shared GPX file. Please upload it manually.';
+        }
+    },
+
+    syncFileInput(file) {
+        if (!this.$refs.fileInput) return;
+
+        try {
+            const dataTransfer = new DataTransfer();
+            dataTransfer.items.add(file);
+            this.$refs.fileInput.files = dataTransfer.files;
+        } catch (e) {
+            // Programmatic file assignment is unavailable; manual selection still works.
+        }
+    },
+
     handleFile(event) {
         const file = event.target.files[0];
         if (file) this.parseFile(file);
@@ -1952,6 +2004,7 @@ Alpine.data('gpxUpload', () => ({
         }
 
         this.file = file;
+        this.syncFileInput(file);
         this.error = null;
         this.parsing = true;
 

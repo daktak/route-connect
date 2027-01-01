@@ -2623,6 +2623,76 @@ Alpine.data('shareLink', (payload = {}) => ({
     },
 }));
 
+Alpine.data('calendarShare', (url, filename, title) => ({
+    url,
+    filename,
+    title,
+    sharing: false,
+
+    shareFileType() {
+        if (typeof navigator === 'undefined' || !navigator.share || !navigator.canShare) {
+            return null;
+        }
+
+        const types = ['text/calendar', 'application/octet-stream'];
+        for (const type of types) {
+            try {
+                const probe = new File(['BEGIN:VCALENDAR'], 'probe.ics', { type });
+                if (navigator.canShare({ files: [probe] })) {
+                    return type;
+                }
+            } catch (_) {
+                // Try next type.
+            }
+        }
+
+        return null;
+    },
+
+    async shareOrDownload() {
+        if (this.sharing) return;
+
+        const fileType = this.shareFileType();
+        if (!fileType) {
+            window.location.assign(this.url);
+            return;
+        }
+
+        this.sharing = true;
+        try {
+            const response = await fetch(this.url, { credentials: 'same-origin' });
+            if (!response.ok) {
+                window.location.assign(this.url);
+                return;
+            }
+
+            const blob = await response.blob();
+            const safeName = String(this.filename || 'ride.ics')
+                .replace(/[^a-zA-Z0-9._\- ]+/g, '_')
+                .replace(/\s+/g, ' ')
+                .trim() || 'ride.ics';
+            const file = new File([blob], safeName, { type: fileType });
+
+            if (navigator.canShare({ files: [file] })) {
+                await navigator.share({
+                    files: [file],
+                    title: this.title || safeName,
+                });
+                return;
+            }
+
+            window.location.assign(this.url);
+        } catch (error) {
+            if (error && error.name === 'AbortError') {
+                return;
+            }
+            window.location.assign(this.url);
+        } finally {
+            this.sharing = false;
+        }
+    },
+}));
+
 Alpine.data('gpxShare', (downloadUrl, filename) => ({
     downloadUrl,
     filename,

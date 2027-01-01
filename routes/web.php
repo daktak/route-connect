@@ -14,6 +14,7 @@ use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\PushSubscriptionController;
 use App\Http\Controllers\RatingController;
 use App\Http\Controllers\RideAttendeeController;
+use App\Http\Controllers\RideCalendarController;
 use App\Http\Controllers\RideCommentController;
 use App\Http\Controllers\RideController;
 use App\Http\Controllers\RideInvitationController;
@@ -74,6 +75,9 @@ Route::get('/rides/{ride}', [RideController::class, 'show'])->name('rides.show')
 Route::get('/rides/{ride}/edit', [RideController::class, 'edit'])->name('rides.edit')->middleware('auth');
 Route::put('/rides/{ride}', [RideController::class, 'update'])->name('rides.update')->middleware('auth');
 Route::delete('/rides/{ride}', [RideController::class, 'destroy'])->name('rides.destroy')->middleware('auth');
+
+// Ride Calendar
+Route::get('/rides/{ride}/calendar', [RideCalendarController::class, 'show'])->name('rides.calendar')->middleware('auth');
 
 // Ride Attendees
 Route::post('/rides/{ride}/join', [RideAttendeeController::class, 'join'])->name('rides.join')->middleware('auth');

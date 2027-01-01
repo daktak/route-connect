@@ -259,21 +259,66 @@
                     <div class="p-6 border-b border-gray-100 dark:border-gray-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                         <h3 class="text-lg font-semibold text-gray-900 dark:text-gray-100">Attendees ({{ $ride->attendees_count }}{{ $ride->max_participants ? ' / ' . $ride->max_participants : '' }})</h3>
                         @auth
-                            <div x-data="rideJoin({{ $ride->id }}, {{ auth()->id() }}, {{ Js::from($myAttendee->status ?? null) }}, {{ $ride->version }}, {{ Js::from([
-                                'startMeetingPointId' => $myAttendee?->start_meeting_point_id,
-                                'meetingPoints' => $meetingPoints->map(fn ($mp) => ['id' => $mp['id'], 'label' => $mp['label'], 'time_label' => $mp['time_label']])->values(),
-                                'multipleMeetingPoints' => $ride->hasMultipleMeetingPoints(),
-                            ]) }})" class="space-y-2">
-                                <div x-show="multipleMeetingPoints" x-cloak class="w-full">
-                                    <label class="block text-xs font-medium text-gray-500 dark:text-gray-400 mb-1">Starting meeting point</label>
-                                    <select x-model="startMeetingPointId" @change="updateStartMeetingPoint()" class="w-full px-2 py-1 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-primary focus:border-transparent dark:bg-gray-800 dark:border-gray-600 dark:text-gray-200">
-                                        <option value="">{{ $meetingPoints[0]['label'] ?? 'Ride start' }}</option>
-                                        @foreach($ride->meetingPoints as $point)
-                                            <option value="{{ $point->id }}">{{ $point->name ?: 'Meeting point ' . $loop->iteration }}{{ $point->meeting_time ? ' • ' . \Carbon\Carbon::parse($point->meeting_time)->format('g:i A') : '' }}</option>
-                                        @endforeach
-                                    </select>
+                            <div class="flex flex-col items-stretch sm:items-end gap-2">
+                                @if($isAttendee && $ride->status !== 'cancelled')
+                                    @php
+                                        $calendarTitle = $ride->title ?? $ride->leadingRoute()?->name ?? $ride->route?->name ?? 'Ride';
+                                        $calendarFilename = (\Illuminate\Support\Str::slug($calendarTitle) ?: 'ride').'-'.$ride->id.'.ics';
+                                        $startPoint = $myAttendee?->startMeetingPoint;
+                                        $calendarTimezone = $ride->timezoneName();
+                                        $calendarStart = ($startPoint && $startPoint->meeting_time)
+                                            ? $startPoint->timeOn($ride->ride_date, $calendarTimezone)->utc()
+                                            : $ride->ride_date->copy()->utc();
+                                        $calendarMinutes = max(30, (int) ($ride->leadingRoute()?->estimated_time_min ?? $ride->route?->estimated_time_min ?? 120));
+                                        $calendarEnd = $calendarStart->copy()->addMinutes($calendarMinutes);
+                                        $calendarLocation = $startPoint?->name ?: ($ride->meeting_point_name ?: '');
+                                        $calendarDetails = route('rides.show', $ride);
+                                        if ($ride->description) {
+                                            $calendarDetails .= "\n\n".$ride->description;
+                                        }
+                                        $googleCalendarUrl = 'https://calendar.google.com/calendar/render?action=TEMPLATE'
+                                            .'&text='.urlencode($calendarTitle)
+                                            .'&dates='.$calendarStart->format('Ymd\THis\Z').'/'.$calendarEnd->format('Ymd\THis\Z')
+                                            .'&details='.urlencode($calendarDetails)
+                                            .'&location='.urlencode($calendarLocation)
+                                            .'&ctz='.urlencode($calendarTimezone);
+                                    @endphp
+                                    <div class="flex flex-wrap gap-2">
+                                        <a
+                                            href="{{ route('rides.calendar', $ride) }}"
+                                            x-data="calendarShare(@js(route('rides.calendar', $ride)), @js($calendarFilename), @js($calendarTitle))"
+                                            @click.prevent="shareOrDownload()"
+                                            :class="sharing ? 'opacity-75 pointer-events-none' : ''"
+                                            class="inline-flex items-center justify-center px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg text-sm font-medium text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors"
+                                        >
+                                            <span x-text="sharing ? 'Preparing…' : 'Add to calendar (.ics)'">Add to calendar (.ics)</span>
+                                        </a>
+                                        <a
+                                            href="{{ $googleCalendarUrl }}"
+                                            target="_blank"
+                                            rel="noopener"
+                                            class="inline-flex items-center justify-center px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg text-sm font-medium text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors"
+                                        >
+                                            Google Calendar
+                                        </a>
+                                    </div>
+                                @endif
+                                <div x-data="rideJoin({{ $ride->id }}, {{ auth()->id() }}, {{ Js::from($myAttendee->status ?? null) }}, {{ $ride->version }}, {{ Js::from([
+                                    'startMeetingPointId' => $myAttendee?->start_meeting_point_id,
+                                    'meetingPoints' => $meetingPoints->map(fn ($mp) => ['id' => $mp['id'], 'label' => $mp['label'], 'time_label' => $mp['time_label']])->values(),
+                                    'multipleMeetingPoints' => $ride->hasMultipleMeetingPoints(),
+                                ]) }})" class="space-y-2">
+                                    <div x-show="multipleMeetingPoints" x-cloak class="w-full">
+                                        <label class="block text-xs font-medium text-gray-500 dark:text-gray-400 mb-1">Starting meeting point</label>
+                                        <select x-model="startMeetingPointId" @change="updateStartMeetingPoint()" class="w-full px-2 py-1 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-primary focus:border-transparent dark:bg-gray-800 dark:border-gray-600 dark:text-gray-200">
+                                            <option value="">{{ $meetingPoints[0]['label'] ?? 'Ride start' }}</option>
+                                            @foreach($ride->meetingPoints as $point)
+                                                <option value="{{ $point->id }}">{{ $point->name ?: 'Meeting point ' . $loop->iteration }}{{ $point->meeting_time ? ' • ' . \Carbon\Carbon::parse($point->meeting_time)->format('g:i A') : '' }}</option>
+                                            @endforeach
+                                        </select>
+                                    </div>
+                                    <button @click="toggle()" :disabled="loading" :class="buttonClass + ' px-4 py-2 rounded-lg text-sm font-medium text-white transition-colors'" x-text="buttonText"></button>
                                 </div>
-                                <button @click="toggle()" :disabled="loading" :class="buttonClass + ' px-4 py-2 rounded-lg text-sm font-medium text-white transition-colors'" x-text="buttonText"></button>
                             </div>
                         @else
                             <a href="{{ route('login') }}" class="px-4 py-2 bg-primary text-white rounded-lg text-sm font-medium hover:bg-primary-hover transition-colors">Log in to join</a>

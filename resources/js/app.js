@@ -2340,6 +2340,8 @@ Alpine.store('pwaInstall', {
     },
 });
 
+Alpine.store('pwaInstall').init();
+
 window.addEventListener('beforeinstallprompt', (event) => Alpine.store('pwaInstall').capturePrompt(event));
 window.addEventListener('appinstalled', () => Alpine.store('pwaInstall').markInstalled());
 window.matchMedia('(display-mode: standalone)').addEventListener?.('change', (event) => {

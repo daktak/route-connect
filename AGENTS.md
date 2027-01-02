@@ -47,6 +47,7 @@ unread notifications are never pruned automatically.
 `routes:analyze-surface` is **not** scheduled and calls the external Valhalla API.
 `rides:derive-timezones` backfills the `group_rides.timezone` column via
 Open-Meteo and is run manually.
+`notifications:send-test-push` is a manual utility that sends a test push notification to a given user (argument: user ID or email).
 
 `pdo_sqlite` is installed, but DB-backed tests cannot use the default in-memory SQLite: the `routes` migration creates a PostGIS `geometry` column and `USING GIST` index, which SQLite rejects. Tests that touch the DB (Auth/Profile) therefore error on migration; tests that avoid the DB run fine. Use a real PostgreSQL+PostGIS connection to exercise DB-backed tests.
 

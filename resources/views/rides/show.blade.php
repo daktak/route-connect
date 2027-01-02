@@ -5,11 +5,13 @@
                 <div class="flex items-start gap-3">
                     <h1 class="text-3xl font-bold text-gray-900 dark:text-gray-100 min-w-0">{{ $ride->title ?? $ride->route->name }}</h1>
                     <div class="flex flex-col gap-2 shrink-0">
-                        <x-share-button
-                            :url="route('rides.show', $ride)"
-                            :title="$ride->title ?? $ride->route->name"
-                            :text="'Join this ride on Route Connect: ' . ($ride->title ?? $ride->route->name) . ' — ' . $ride->ride_date->timezone($ride->timezoneName())->format('D, M j, Y g:i A')"
-                        />
+                        @unless($ride->isInviteOnly())
+                            <x-share-button
+                                :url="route('rides.show', $ride)"
+                                :title="$ride->title ?? $ride->route->name"
+                                :text="'Join this ride on Route Connect: ' . ($ride->title ?? $ride->route->name) . ' — ' . $ride->ride_date->timezone($ride->timezoneName())->format('D, M j, Y g:i A')"
+                            />
+                        @endunless
                         @can('update', $ride)
                             <a href="{{ route('rides.edit', $ride) }}" class="px-4 py-2 border border-gray-300 rounded-lg text-gray-700 dark:text-gray-300 font-medium hover:bg-gray-50 dark:bg-gray-900 transition-colors">Edit</a>
                         @endcan

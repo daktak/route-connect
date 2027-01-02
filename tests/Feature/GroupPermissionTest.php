@@ -150,6 +150,24 @@ class GroupPermissionTest extends TestCase
             ->assertSee('Cycling Club');
     }
 
+    public function test_share_button_hidden_on_invite_only_ride(): void
+    {
+        $organizer = User::factory()->create();
+        $route = Route::create(['user_id' => $organizer->id, 'name' => 'Route']);
+        $openRide = $this->makeRide($organizer, $route, 'open');
+        $inviteOnlyRide = $this->makeRide($organizer, $route, 'invite_only');
+
+        $this->actingAs($organizer)
+            ->get(route('rides.show', $openRide))
+            ->assertOk()
+            ->assertSee('shareLink(', false);
+
+        $this->actingAs($organizer)
+            ->get(route('rides.show', $inviteOnlyRide))
+            ->assertOk()
+            ->assertDontSee('shareLink(', false);
+    }
+
     public function test_non_member_cannot_see_group_content_or_add_self(): void
     {
         $admin = User::factory()->create();

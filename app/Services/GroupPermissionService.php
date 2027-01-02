@@ -222,7 +222,7 @@ class GroupPermissionService
             return false;
         }
 
-        if (in_array($ride->status, ['cancelled', 'completed'], true)) {
+        if ($ride->isLocked()) {
             return false;
         }
 

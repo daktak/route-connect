@@ -15,7 +15,7 @@ class NotifyRideCancelled
     public function handle(RideCancelled $event): void
     {
         $ride = $event->ride;
-        if ($ride->isCompleted()) {
+        if ($ride->isLocked()) {
             return;
         }
 

@@ -235,9 +235,14 @@ class GroupRide extends Model
         return 'https://www.google.com/maps/search/?api=1&query='.rawurlencode("{$lat},{$lng}");
     }
 
-    public function isCompleted(): bool
+    /**
+     * A ride is locked once it has been completed or cancelled: details can
+     * not be edited, members can not join or leave, and non-comment
+     * notifications are prevented.
+     */
+    public function isLocked(): bool
     {
-        return $this->status === 'completed';
+        return in_array($this->status, ['completed', 'cancelled'], true);
     }
 
     public function hasPassedCompletionTime(): bool

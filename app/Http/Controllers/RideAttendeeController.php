@@ -136,10 +136,10 @@ class RideAttendeeController extends Controller
 
     public function updateStartMeetingPoint(Request $request, GroupRide $ride)
     {
-        if ($ride->isCompleted()) {
+        if ($ride->isLocked()) {
             return response()->json([
                 'success' => false,
-                'message' => 'Attendance cannot be changed for a completed ride.',
+                'message' => 'Attendance cannot be changed for a completed or cancelled ride.',
             ], 422);
         }
 

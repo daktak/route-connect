@@ -48,7 +48,7 @@ class RidePolicy
 
     public function update(User $user, GroupRide $ride): bool
     {
-        if ($ride->isCompleted()) {
+        if ($ride->isLocked()) {
             return $user->isAdmin() || $ride->organizer_id === $user->id;
         }
 
@@ -64,7 +64,7 @@ class RidePolicy
 
     public function delete(User $user, GroupRide $ride): bool
     {
-        if ($ride->isCompleted()) {
+        if ($ride->isLocked()) {
             return $user->isAdmin();
         }
 
@@ -95,7 +95,7 @@ class RidePolicy
 
     public function leave(User $user, GroupRide $ride): bool
     {
-        return ! $ride->isCompleted();
+        return ! $ride->isLocked();
     }
 
     public function comment(User $user, GroupRide $ride): bool

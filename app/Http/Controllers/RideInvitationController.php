@@ -110,7 +110,7 @@ class RideInvitationController extends Controller
 
         $ride = $invitation->ride;
 
-        if ($ride && ! $ride->isCompleted()) {
+        if ($ride && ! $ride->isLocked()) {
             RideAttendee::firstOrCreate(
                 [
                     'group_ride_id' => $ride->id,

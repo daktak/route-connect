@@ -27,7 +27,7 @@ class RideInvitationPolicy
 
     public function create(User $user, GroupRide $ride): bool
     {
-        return ! $ride->isCompleted()
+        return ! $ride->isLocked()
             && $ride->visibility === 'invite_only'
             && $this->manage($user, $ride);
     }
@@ -48,7 +48,7 @@ class RideInvitationPolicy
             return false;
         }
 
-        if ($invitation->ride?->isCompleted()) {
+        if ($invitation->ride?->isLocked()) {
             return false;
         }
 

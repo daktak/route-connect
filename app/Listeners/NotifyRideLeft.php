@@ -13,7 +13,7 @@ class NotifyRideLeft
     public function handle(RideLeft $event): void
     {
         $ride = $event->ride;
-        if ($ride->isCompleted()) {
+        if ($ride->isLocked()) {
             return;
         }
 

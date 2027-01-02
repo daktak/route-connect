@@ -15,7 +15,7 @@ class NotifyRideJoined
     public function handle(RideJoined $event): void
     {
         $ride = $event->ride;
-        if ($ride->isCompleted()) {
+        if ($ride->isLocked()) {
             return;
         }
 

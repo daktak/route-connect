@@ -492,12 +492,12 @@ class RideController extends Controller
             }
         });
 
-        if (! $ride->isCompleted()) {
+        if (! $ride->isLocked()) {
             $invitedUserIds = array_values(array_unique(array_map('intval', $request->input('invited_user_ids', []))));
             $this->syncRideInvitations($ride->fresh(), $invitedUserIds, Auth::id());
         }
 
-        if ($criticalChanged && ! $ride->isCompleted()) {
+        if ($criticalChanged && ! $ride->isLocked()) {
             event(new RideChanged(
                 $ride,
                 'The route or date for this ride changed. Please confirm your attendance again.',
@@ -512,14 +512,14 @@ class RideController extends Controller
             if ($request->input('status') === 'cancelled') {
                 GroupRide::where(function ($q) use ($root) {
                     $q->where('id', $root->id)->orWhere('recurrence_series_id', $root->id);
-                })->where('ride_date', '>', $originalRideDate)->where('status', '!=', 'completed')->update(['status' => 'cancelled']);
+                })->where('ride_date', '>', $originalRideDate)->whereNotIn('status', ['completed', 'cancelled'])->update(['status' => 'cancelled']);
             } else {
                 $targets = GroupRide::where(function ($q) use ($root) {
                     $q->where('id', $root->id)->orWhere('recurrence_series_id', $root->id);
                 })->where('ride_date', '>=', $originalRideDate)->get();
 
                 foreach ($targets as $target) {
-                    if ($target->id === $ride->id || $target->isCompleted()) {
+                    if ($target->id === $ride->id || $target->isLocked()) {
                         continue;
                     }
                     $newDate = $target->ride_date->copy()->addMinutes($deltaMinutes);
@@ -585,7 +585,7 @@ class RideController extends Controller
 
     private function syncRideInvitations(GroupRide $ride, array $invitedUserIds, ?int $invitedBy): void
     {
-        if ($ride->isCompleted()) {
+        if ($ride->isLocked()) {
             return;
         }
 

@@ -14,7 +14,7 @@ class NotifyRideReminder
 
     public function handle(RideReminder $event): void
     {
-        if ($event->ride->isCompleted()) {
+        if ($event->ride->isLocked()) {
             return;
         }
 

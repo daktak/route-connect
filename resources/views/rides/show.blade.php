@@ -267,7 +267,7 @@
                         <h3 class="text-lg font-semibold text-gray-900 dark:text-gray-100">Attendees ({{ $ride->attendees_count }}{{ $ride->max_participants ? ' / ' . $ride->max_participants : '' }})</h3>
                         @auth
                             <div class="flex flex-col items-stretch sm:items-end gap-2">
-                                @if($isAttendee && $ride->status !== 'cancelled' && ! $ride->isCompleted())
+                                @if($isAttendee && ! $ride->isLocked())
                                     @php
                                         $calendarTitle = $ride->title ?? $ride->leadingRoute()?->name ?? $ride->route?->name ?? 'Ride';
                                         $calendarFilename = (\Illuminate\Support\Str::slug($calendarTitle) ?: 'ride').'-'.$ride->id.'.ics';
@@ -310,7 +310,7 @@
                                         </a>
                                     </div>
                                 @endif
-                                @if(! $ride->isCompleted())
+                                @if(! $ride->isLocked())
                                     <div x-data="rideJoin({{ $ride->id }}, {{ auth()->id() }}, {{ Js::from($myAttendee->status ?? null) }}, {{ $ride->version }}, {{ Js::from([
                                         'startMeetingPointId' => $myAttendee?->start_meeting_point_id,
                                         'meetingPoints' => $meetingPoints->map(fn ($mp) => ['id' => $mp['id'], 'label' => $mp['label'], 'time_label' => $mp['time_label']])->values(),
@@ -328,11 +328,11 @@
                                         <button @click="toggle()" :disabled="loading" :class="buttonClass + ' px-4 py-2 rounded-lg text-sm font-medium text-white transition-colors'" x-text="buttonText"></button>
                                     </div>
                                 @else
-                                    <p class="text-sm text-gray-500 dark:text-gray-400">This ride is completed.</p>
+                                    <p class="text-sm text-gray-500 dark:text-gray-400">This ride is {{ $ride->status }}.</p>
                                 @endif
                             </div>
                         @else
-                            @unless($ride->isCompleted())
+                            @unless($ride->isLocked())
                                 <a href="{{ route('login') }}" class="px-4 py-2 bg-primary text-white rounded-lg text-sm font-medium hover:bg-primary-hover transition-colors">Log in to join</a>
                             @endunless
                         @endauth

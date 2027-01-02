@@ -112,7 +112,7 @@
             <div class="flex items-center gap-2">
                 <a href="{{ route('rides.show', $ride) }}" class="text-sm text-primary hover:underline font-medium">View Details</a>
 
-                @if(! $ride->isCompleted())
+                @if(! $ride->isLocked())
                     @auth
                         @php
                             $attendee = $ride->attendees()->where('user_id', auth()->id())->where('ride_version', $ride->version)->first();

@@ -15,7 +15,7 @@ class NotifyRideChanged
     public function handle(RideChanged $event): void
     {
         $ride = $event->ride;
-        if ($ride->isCompleted()) {
+        if ($ride->isLocked()) {
             return;
         }
 

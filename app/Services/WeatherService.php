@@ -200,6 +200,7 @@ class WeatherService
         $code = (int) ($hourly['weather_code'][$index] ?? 0);
 
         $uv = $this->peakUvDuringRide($ride, $hourly, $times, $index, $target);
+        $temperatureMax = $this->peakTemperatureDuringRide($ride, $hourly, $times, $target);
 
         // Extract sunrise/sunset for the ride date from daily data
         $sunrise = null;
@@ -216,6 +217,7 @@ class WeatherService
 
         return [
             'temperature' => $this->round($hourly['temperature_2m'][$index] ?? null),
+            'temperature_max' => $temperatureMax,
             'apparent' => $this->round($hourly['apparent_temperature'][$index] ?? null),
             'precip_probability' => $this->round($hourly['precipitation_probability'][$index] ?? null),
             'wind_speed' => $this->round($hourly['wind_speed_10m'][$index] ?? null),
@@ -247,7 +249,39 @@ class WeatherService
             return $this->round($hourly['uv_index'][$index] ?? null);
         }
 
-        $series = $hourly['uv_index'] ?? [];
+        return $this->peakDuringRide($hourly['uv_index'] ?? [], $times, $target, $duration)
+            ?? $this->round($hourly['uv_index'][$index] ?? null);
+    }
+
+    /**
+     * The highest temperature expected while the ride is underway. Unlike UV,
+     * there is no start-hour fallback: without an estimated duration the
+     * result is null and nothing extra is shown.
+     *
+     * @param  array{temperature_2m?: array<int, mixed>}  $hourly
+     * @param  array<int, int|string>  $times
+     */
+    private function peakTemperatureDuringRide(GroupRide $ride, array $hourly, array $times, int $target): ?float
+    {
+        $duration = (int) ($ride->route?->estimated_time_min ?? 0);
+
+        if ($duration <= 0) {
+            return null;
+        }
+
+        return $this->peakDuringRide($hourly['temperature_2m'] ?? [], $times, $target, $duration);
+    }
+
+    /**
+     * @param  array<int, mixed>  $series
+     * @param  array<int, int|string>  $times
+     */
+    private function peakDuringRide(array $series, array $times, int $target, int $duration): ?float
+    {
+        if ($duration <= 0) {
+            return null;
+        }
+
         $windowStart = $target - ($target % 3600);
         $windowEnd = $target + ($duration * 60);
 
@@ -266,9 +300,7 @@ class WeatherService
             $peak = $peak === null ? (float) $value : max($peak, (float) $value);
         }
 
-        return $peak === null
-            ? $this->round($hourly['uv_index'][$index] ?? null)
-            : round($peak, 1);
+        return $peak === null ? null : round($peak, 1);
     }
 
     private function cacheKey(float $lat, float $lng): string

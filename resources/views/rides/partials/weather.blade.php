@@ -4,6 +4,7 @@
     $airQuality = $airQuality ?? null;
     $tz = $tz ?? config('app.default_timezone');
     $temp = $weather['temperature'] !== null ? round($weather['temperature']) . '°' : '—';
+    $tempMax = ($weather['temperature_max'] ?? null) !== null ? round($weather['temperature_max']) . '°' : null;
     $rain = $weather['precip_probability'] !== null ? round($weather['precip_probability']) . '%' : '—';
     $wind = $weather['wind_speed'] !== null ? round($weather['wind_speed']) . ' km/h' : '—';
     $forecastTime = $weather['time']->timezone($tz)->format('M j, g:i A');
@@ -25,7 +26,7 @@
         'Extremely poor', 'Very unhealthy', 'Hazardous' => 'bg-purple-100 text-purple-800',
         default => 'bg-green-100 text-green-800',
     };
-    $tooltip = 'Forecast' . ($location ? ' for ' . $location : '') . ' at ' . $forecastTime . ' · Weather data by Open-Meteo.com';
+    $tooltip = 'Forecast' . ($location ? ' for ' . $location : '') . ' at ' . $forecastTime . ($tempMax !== null ? ' · Max during ride ' . $tempMax . 'C' : '') . ' · Weather data by Open-Meteo.com';
 @endphp
 
 @if($variant === 'detail')
@@ -34,7 +35,7 @@
         <div class="flex items-center gap-4">
             <span class="text-5xl leading-none" aria-hidden="true">{{ $weather['icon'] }}</span>
             <div>
-                <p class="text-3xl font-bold text-gray-900 dark:text-gray-100">{{ $temp }}C</p>
+                <p class="text-3xl font-bold text-gray-900 dark:text-gray-100">{{ $temp }}C @if($tempMax !== null) <br><span class="ml-1 align-middle text-base font-medium text-gray-500 dark:text-gray-400" title="Temperature max during ride">↑ max {{ $tempMax }}C</span>@endif</p>
                 <p class="text-gray-600 dark:text-gray-400">{{ $weather['condition'] }}</p>
             </div>
         </div>
@@ -78,6 +79,7 @@
         <span class="flex items-center gap-1.5">
             <span class="text-lg leading-none" aria-hidden="true">{{ $weather['icon'] }}</span>
             <span class="font-semibold text-gray-900 dark:text-gray-100">{{ $temp }}C</span>
+            @if($tempMax !== null)<span class="text-gray-500" title="Temperature max during ride">↑ {{ $tempMax }}C</span>@endif
         </span>
         <span class="flex items-center gap-1" title="Chance of rain">
             <svg class="w-4 h-4 text-blue-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v18m0 0a6 6 0 01-6-6c0-3 6-12 6-12s6 9 6 12a6 6 0 01-6 6z"/></svg>
